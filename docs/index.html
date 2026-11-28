@@ -1,0 +1,742 @@
+<title>Poker Night Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one phone-first column under a felt-green pot band; players are the working surface, payout and export close the night. */
+:root{
+  --bg:#F2F4F1; --surface:#FFFFFF; --ink:#15211B; --muted:#5A6A62; --line:#D8DFDA;
+  --felt:#1E5B44; --felt-ink:#F4FAF6; --felt-soft:#E3EEE8; --chip:#B3322C; --chip-soft:#F7E4E2; --gold:#9A6B12;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1411; --surface:#151F1A; --ink:#E6EEE9; --muted:#93A39A; --line:#25332C;
+  --felt:#163E2F; --felt-ink:#EAF5EE; --felt-soft:#1B3328; --chip:#EC6F66; --chip-soft:#3A1E1C; --gold:#E0B252; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1411; --surface:#151F1A; --ink:#E6EEE9; --muted:#93A39A; --line:#25332C;
+  --felt:#163E2F; --felt-ink:#EAF5EE; --felt-soft:#1B3328; --chip:#EC6F66; --chip-soft:#3A1E1C; --gold:#E0B252; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);font-stretch:85%;margin:0;text-wrap:balance}
+h2{font-size:1.15rem;font-weight:700;letter-spacing:.01em}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--felt);outline-offset:2px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :focus-visible{outline-color:var(--gold)}}
+:root[data-theme="dark"] :focus-visible{outline-color:var(--gold)}
+
+/* Pot band */
+.pot{background:var(--felt);color:var(--felt-ink);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 1.25rem);padding-bottom:1.4rem}
+.pot .wrap{display:flex;flex-direction:column;gap:.9rem}
+.pot-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-family:var(--display);font-weight:700;font-stretch:80%;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.pot-amount{font-family:var(--display);font-weight:800;font-stretch:75%;font-size:clamp(3.2rem,14vw,5rem);line-height:.9;letter-spacing:-.01em}
+.pot-sub{opacity:.85;font-size:.92rem}
+.pot-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.chipline{display:flex;gap:6px;flex-wrap:wrap;max-width:260px}
+.chip{width:18px;height:18px;border-radius:50%;background:var(--felt-ink);opacity:.9;box-shadow:inset 0 0 0 3px var(--felt),inset 0 0 0 5px var(--felt-ink)}
+.ghost{background:transparent;border:1px solid color-mix(in srgb,var(--felt-ink) 40%,transparent);color:var(--felt-ink);border-radius:999px;padding:.4rem .85rem;font-weight:600;font-size:.85rem}
+.ghost[aria-expanded="true"]{background:var(--felt-ink);color:var(--felt)}
+
+main .wrap{display:flex;flex-direction:column;gap:1.75rem;padding-block:1.25rem 3rem}
+section{display:flex;flex-direction:column;gap:.75rem}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:.85rem;margin:0}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:1rem;display:flex;flex-direction:column;gap:.85rem}
+.banner{background:var(--felt-soft);border-radius:var(--r);padding:.75rem 1rem;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.9rem}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:.5rem .8rem;font-weight:600;font-size:.88rem;min-height:38px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--felt);border-color:var(--felt);color:var(--felt-ink)}
+.btn.sell{color:var(--chip)}
+.btn.danger{color:var(--chip);border-color:var(--chip)}
+.btn.armed{background:var(--chip);border-color:var(--chip);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{min-height:30px;padding:.25rem .6rem;font-size:.8rem}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.35rem .85rem;font-weight:600;font-size:.85rem}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:.8rem;font-weight:600;color:var(--muted)}
+input[type=text],input[type=number],select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:.5rem .65rem;min-height:40px;width:100%;min-width:0}
+.money-in{display:flex;align-items:center;gap:6px}
+.money-in span{font-family:var(--display);font-weight:700;font-size:1.3rem}
+.money-in input{max-width:120px;font-size:1.1rem;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row > .grow{flex:1 1 180px}
+
+/* Players */
+.add{display:flex;gap:8px}
+.add input{flex:1}
+.players{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.players > li{padding:.8rem 1rem;display:flex;flex-direction:column;gap:.6rem;border-top:1px solid var(--line)}
+.players > li:first-child{border-top:0}
+.p-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.p-name{font-family:var(--display);font-weight:700;font-size:1.15rem;font-stretch:90%;overflow-wrap:anywhere}
+.p-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:.75rem;font-weight:600;padding:.12rem .5rem;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.tag.sold{color:var(--chip);background:var(--chip-soft);border-color:transparent}
+.tag.bought{color:var(--felt);background:var(--felt-soft);border-color:transparent}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tag.bought{color:var(--felt-ink)}}
+:root[data-theme="dark"] .tag.bought{color:var(--felt-ink)}
+.p-money{text-align:right;flex:none}
+.p-money .amt{font-family:var(--display);font-weight:700;font-size:1.15rem}
+.p-money .lbl{font-size:.72rem;color:var(--muted)}
+.p-actions{display:flex;gap:6px;flex-wrap:wrap}
+.sellbox{background:var(--chip-soft);border-radius:8px;padding:.75rem;display:flex;flex-direction:column;gap:.6rem}
+.stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:8px;background:var(--surface);width:max-content}
+.stepper button{border:0;background:transparent;width:38px;height:38px;font-size:1.1rem;font-weight:700}
+.stepper output{min-width:2ch;text-align:center;font-weight:700}
+.empty{padding:1.5rem 1rem;text-align:center;color:var(--muted)}
+
+/* Log */
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:.88rem}
+.log li{display:flex;gap:10px;align-items:center;padding:.4rem 0;border-bottom:1px dashed var(--line)}
+.log time{color:var(--muted);width:3.2rem;flex:none}
+.log .txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.log .amt{font-weight:600;flex:none}
+.undo{border:0;background:transparent;color:var(--muted);font-size:.8rem;text-decoration:underline;padding:.2rem .3rem}
+
+/* Results */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:520px}
+th,td{padding:.55rem .7rem;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+.pos{color:var(--felt);font-weight:700}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pos{color:#5CC594}}
+:root[data-theme="dark"] .pos{color:#5CC594}
+.neg{color:var(--chip);font-weight:700}
+.place{font-size:.7rem;font-weight:700;color:var(--gold);margin-left:6px}
+.transfers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.warn{color:var(--chip);font-size:.85rem;margin:0}
+#gameView,#historyView,#histBody{display:flex;flex-direction:column;gap:1.25rem}
+#gameView{gap:1.75rem}
+.ghost[aria-pressed="true"]{background:var(--felt-ink);color:var(--felt)}
+code{font-size:.85em;background:var(--bg);padding:.05rem .3rem;border-radius:4px}
+a{color:inherit}
+.games{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.games details{border-top:1px solid var(--line)}
+.games details:first-child{border-top:0}
+.games summary{padding:.8rem 1rem;cursor:pointer;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;list-style:none}
+.games summary::-webkit-details-marker{display:none}
+.games summary .when{font-family:var(--display);font-weight:700;font-size:1.05rem;font-stretch:90%}
+.games summary .who{color:var(--muted);font-size:.88rem}
+.games summary .potv{font-family:var(--display);font-weight:700}
+.games .detail{padding:0 1rem 1rem}
+.games .detail .tablewrap{border-radius:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:.55rem 1rem;border-radius:999px;font-size:.88rem;font-weight:600;z-index:20}
+@media (prefers-reduced-motion: no-preference){.chip{transition:transform .2s}.chip:last-child{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}}
+</style>
+
+<header class="pot">
+  <div class="wrap">
+    <div class="pot-top">
+      <span class="brand">Poker Night Ledger</span>
+      <div class="seg">
+        <button class="ghost" id="historyBtn" aria-pressed="false">History</button>
+        <button class="ghost" id="settingsBtn" aria-expanded="false" aria-controls="settings">Settings</button>
+      </div>
+    </div>
+    <div class="pot-row">
+      <div>
+        <div class="eyebrow" style="color:inherit;opacity:.75">Pot</div>
+        <div class="pot-amount" id="potAmount">€0</div>
+        <div class="pot-sub" id="potSub"></div>
+      </div>
+      <div class="chipline" id="chipline" aria-hidden="true"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section id="settings" hidden>
+      <div class="panel">
+        <h2>Settings</h2>
+        <div class="field">
+          <label for="buyIn">Buy-in amount</label>
+          <div class="row">
+            <div class="money-in"><span>€</span><input type="number" id="buyIn" min="1" step="1" inputmode="decimal"></div>
+            <div class="seg" id="buyInPresets">
+              <button type="button" data-v="15">€15</button>
+              <button type="button" data-v="25">€25</button>
+            </div>
+          </div>
+        </div>
+        <p class="hint">Every buy-in, rebuy and chip sale is worth this amount. Changing it recalculates the whole night.</p>
+      </div>
+      <div class="panel">
+        <h2>Game history on GitHub</h2>
+        <p class="hint">Ending a game commits it as a file to <code>docs/games/</code> in this repo. Anyone can read the history; saving needs a token on this device.</p>
+        <div class="row">
+          <div class="field grow"><label for="ghRepo">Repository (owner/name)</label><input type="text" id="ghRepo" placeholder="your-user/poker-night" spellcheck="false" autocapitalize="off"></div>
+          <div class="field" style="flex:0 1 140px"><label for="ghBranch">Branch</label><input type="text" id="ghBranch" placeholder="main" spellcheck="false" autocapitalize="off"></div>
+        </div>
+        <div class="field">
+          <label for="ghToken">Access token</label>
+          <div class="add">
+            <input type="password" id="ghToken" placeholder="github_pat_…" spellcheck="false" autocomplete="off">
+            <button class="btn small danger" type="button" id="forgetToken">Forget</button>
+          </div>
+          <p class="hint" id="tokenState"></p>
+        </div>
+        <p class="hint">Make one at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained tokens</a>: choose <strong>Only select repositories</strong> → this repo, then <strong>Repository permissions → Contents: Read and write</strong>. Nothing else. The token stays in this browser only.</p>
+      </div>
+    </section>
+
+    <section id="historyView" hidden aria-labelledby="histH">
+      <div class="sec-head">
+        <h2 id="histH">Game history</h2>
+        <button class="btn small" type="button" id="refreshHistory">Refresh</button>
+      </div>
+      <p class="hint" id="histStatus"></p>
+      <div id="histBody" hidden>
+        <h3 style="font-size:1rem">All-time</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Player</th><th>Games</th><th>Wins</th><th>2nd</th><th>Paid in</th><th>Net</th></tr></thead>
+          <tbody id="leaderboard"></tbody>
+        </table></div>
+        <h3 style="font-size:1rem">Nights</h3>
+        <div class="games" id="gamesList"></div>
+      </div>
+    </section>
+
+    <div id="gameView">
+    <div class="banner" id="exampleBanner" hidden>
+      <span>This is an example night so you can see how it works.</span>
+      <button class="btn primary small" id="clearExample">Start my game</button>
+    </div>
+
+    <section aria-labelledby="playersH">
+      <div class="sec-head">
+        <h2 id="playersH">Players</h2>
+        <p class="hint">Adding a player buys them in once.</p>
+      </div>
+      <form class="add" id="addForm" autocomplete="off">
+        <input type="text" id="newName" placeholder="Player name" maxlength="40" aria-label="Player name">
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <ul class="players" id="players"></ul>
+    </section>
+
+    <section aria-labelledby="logH">
+      <div class="sec-head"><h2 id="logH">Activity</h2><p class="hint">Undo anything entered by mistake.</p></div>
+      <ul class="log" id="log"></ul>
+    </section>
+
+    <section aria-labelledby="payH">
+      <h2 id="payH">Payout</h2>
+      <div class="panel">
+        <div class="seg" id="modeSeg" role="group" aria-label="Payout type">
+          <button type="button" data-mode="wta">Winner takes all</button>
+          <button type="button" data-mode="split">Split top two</button>
+        </div>
+        <div class="row">
+          <div class="field grow"><label for="first">Winner</label><select id="first"></select></div>
+          <div class="field grow" id="secondWrap"><label for="second">Second place</label><select id="second"></select></div>
+        </div>
+        <div class="field" id="splitWrap">
+          <label>Split (winner / second)</label>
+          <div class="row">
+            <div class="seg" id="splitSeg">
+              <button type="button" data-p="50">50 / 50</button>
+              <button type="button" data-p="60">60 / 40</button>
+              <button type="button" data-p="70">70 / 30</button>
+            </div>
+            <div class="money-in"><input type="number" id="pct" min="1" max="99" step="1" aria-label="Winner percentage"><span style="font-size:1rem">% to winner</span></div>
+          </div>
+        </div>
+        <p class="warn" id="payWarn" hidden></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="resH">
+      <div class="sec-head"><h2 id="resH">Results</h2><p class="hint">Net = payout + chips sold − buy-ins − chips bought.</p></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Player</th><th>Buy-ins</th><th>Into pot</th><th>Sold</th><th>Bought</th><th>Payout</th><th>Net</th></tr></thead>
+        <tbody id="results"></tbody>
+      </table></div>
+      <div class="panel" id="transfersPanel">
+        <div>
+          <h3 style="font-size:1rem">Settle up digitally</h3>
+          <p class="hint">If nobody paid in cash, these transfers square everyone.</p>
+        </div>
+        <ul class="transfers" id="transfers"></ul>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="endGame">End game &amp; save to history</button>
+        <button class="btn danger" id="resetGame">Reset game</button>
+      </div>
+      <p class="warn" id="endWarn" hidden></p>
+    </section>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+(function(){
+const KEY = 'poker-night-ledger-v1';
+const $ = id => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2,9);
+
+function exampleState(){
+  const t0 = Date.now() - 1000*60*95;
+  const names = ['Ana','Bruno','Carla','Diogo','Eva'];
+  const players = names.map(n => ({id:uid(), name:n}));
+  const ev = players.map((p,i) => ({id:uid(), t:t0+i*30000, kind:'buyin', p:p.id, n:1}));
+  ev.push({id:uid(), t:t0+1000*60*40, kind:'rebuy', p:players[1].id, n:1});
+  ev.push({id:uid(), t:t0+1000*60*62, kind:'sale', p:players[2].id, to:players[3].id, n:1});
+  ev.push({id:uid(), t:t0+1000*60*80, kind:'rebuy', p:players[4].id, n:1});
+  return {buyIn:15, startedAt:t0, players, events:ev, payout:{mode:'split', first:players[3].id, second:players[0].id, pct:60}, example:true};
+}
+function freshState(buyIn){
+  return {buyIn:buyIn||15, startedAt:Date.now(), players:[], events:[], payout:{mode:'wta', first:'', second:'', pct:50}, example:false};
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
+if (!S || !Array.isArray(S.players)) S = exampleState();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- math ---------- */
+const round2 = n => Math.round(n*100)/100;
+function fmt(n, signed){
+  const a = Math.abs(round2(n));
+  const s = Number.isInteger(a) ? String(a) : a.toFixed(2);
+  if (signed) return (n > 0.004 ? '+' : n < -0.004 ? '−' : '') + '€' + s;
+  return (n < -0.004 ? '−' : '') + '€' + s;
+}
+const nameOf = id => (S.players.find(p => p.id === id) || {name:'?'}).name;
+
+function stats(pid){
+  let buys=0, sold=0, bought=0;
+  for (const e of S.events){
+    if ((e.kind==='buyin'||e.kind==='rebuy') && e.p===pid) buys += e.n;
+    if (e.kind==='sale'){ if (e.p===pid) sold += e.n; if (e.to===pid) bought += e.n; }
+  }
+  return {buys, sold, bought};
+}
+function totalBuys(){ return S.events.reduce((a,e)=> a + ((e.kind==='buyin'||e.kind==='rebuy') ? e.n : 0), 0); }
+function pot(){ return round2(totalBuys() * S.buyIn); }
+
+function payouts(){
+  const P = pot(), out = {}, po = S.payout;
+  let warn = '';
+  const valid = id => S.players.some(p => p.id === id);
+  if (!valid(po.first)) { warn = 'Pick a winner to see the final numbers.'; return {out, warn, ok:false}; }
+  if (po.mode === 'wta'){ out[po.first] = P; return {out, warn, ok:true}; }
+  if (!valid(po.second) || po.second === po.first){ warn = 'Pick a different player for second place.'; return {out, warn, ok:false}; }
+  const a = round2(P * po.pct / 100);
+  out[po.first] = a; out[po.second] = round2(P - a);
+  return {out, warn, ok:true};
+}
+
+function rows(){
+  const {out} = payouts(), B = S.buyIn;
+  return S.players.map(p => {
+    const s = stats(p.id);
+    const intoPot = s.buys*B, soldV = s.sold*B, boughtV = s.bought*B, pay = out[p.id] || 0;
+    return {p, ...s, intoPot, soldV, boughtV, pay, net: round2(pay + soldV - intoPot - boughtV)};
+  });
+}
+
+function transfers(rs){
+  const deb = rs.filter(r=>r.net < -0.004).map(r=>({n:r.p.name, v:-r.net})).sort((a,b)=>b.v-a.v);
+  const cre = rs.filter(r=>r.net > 0.004).map(r=>({n:r.p.name, v:r.net})).sort((a,b)=>b.v-a.v);
+  const list = []; let i=0, j=0;
+  while (i<deb.length && j<cre.length){
+    const v = round2(Math.min(deb[i].v, cre[j].v));
+    if (v > 0.004) list.push({from:deb[i].n, to:cre[j].n, v});
+    deb[i].v = round2(deb[i].v - v); cre[j].v = round2(cre[j].v - v);
+    if (deb[i].v <= 0.004) i++; if (cre[j].v <= 0.004) j++;
+  }
+  return list;
+}
+
+/* ---------- actions ---------- */
+function addEvent(e){ S.events.push({id:uid(), t:Date.now(), ...e}); leaveExample(false); commit(); }
+function leaveExample(clear){
+  if (!S.example) return;
+  if (clear){ const b = S.buyIn; S = freshState(b); }
+  S.example = false;
+}
+function commit(){ save(); render(); }
+
+let openSell = null; // player id
+let sellUnits = 1, sellTo = '';
+
+/* ---------- render ---------- */
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    if (k === 'on') for (const ev in attrs.on) n.addEventListener(ev, attrs.on[ev]);
+    else if (k === 'text') n.textContent = attrs[k];
+    else if (k === 'class') n.className = attrs[k];
+    else if (attrs[k] === true) n.setAttribute(k, '');
+    else if (attrs[k] !== false && attrs[k] != null) n.setAttribute(k, attrs[k]);
+  }
+  for (const c of kids) if (c != null) n.append(c);
+  return n;
+}
+
+function render(){
+  const B = S.buyIn, tb = totalBuys(), P = pot();
+  $('potAmount').textContent = fmt(P);
+  $('potSub').textContent = S.players.length
+    ? `${tb} buy-in${tb===1?'':'s'} × ${fmt(B)} · ${S.players.length} player${S.players.length===1?'':'s'}`
+    : `Buy-in ${fmt(B)} · add players to start`;
+  const cl = $('chipline'); cl.textContent='';
+  for (let k=0;k<Math.min(tb,24);k++) cl.append(el('span',{class:'chip'}));
+  $('exampleBanner').hidden = !S.example;
+  $('buyIn').value = B;
+  document.querySelectorAll('#buyInPresets button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === B)));
+
+  renderPlayers(); renderLog(); renderPayout(); renderResults();
+}
+
+function renderPlayers(){
+  const ul = $('players'); ul.textContent = '';
+  if (!S.players.length){ ul.append(el('li',{class:'empty', text:'No players yet. Add the first name above.'})); return; }
+  const B = S.buyIn;
+  for (const p of S.players){
+    const s = stats(p.id);
+    const tags = el('div',{class:'p-tags'},
+      el('span',{class:'tag', text:`${s.buys} buy-in${s.buys===1?'':'s'}`}),
+      s.sold ? el('span',{class:'tag sold', text:`sold ${s.sold} (${fmt(s.sold*B)})`}) : null,
+      s.bought ? el('span',{class:'tag bought', text:`bought ${s.bought} (${fmt(s.bought*B)})`}) : null);
+    const spent = s.buys*B + s.bought*B - s.sold*B;
+    const top = el('div',{class:'p-top'},
+      el('div',{style:'min-width:0'}, el('div',{class:'p-name', text:p.name}), tags),
+      el('div',{class:'p-money'}, el('div',{class:'amt', text:fmt(spent)}), el('div',{class:'lbl', text:'in so far'})));
+    const onlyInitial = !S.events.some(e => (e.p===p.id && e.kind!=='buyin') || e.to===p.id);
+    const others = S.players.filter(o => o.id !== p.id);
+    const removeBtn = el('button',{class:'btn small danger', type:'button', disabled: !onlyInitial,
+      title: onlyInitial ? 'Remove this player' : 'Undo their rebuys and sales first',
+      on:{click: ev => armed(ev.currentTarget, 'Confirm remove', () => {
+        S.players = S.players.filter(o => o.id !== p.id);
+        S.events = S.events.filter(e => e.p !== p.id);
+        if (S.payout.first===p.id) S.payout.first=''; if (S.payout.second===p.id) S.payout.second='';
+        leaveExample(false); commit();
+      })}, text:'Remove'});
+    const actions = el('div',{class:'p-actions'},
+      el('button',{class:'btn', type:'button', on:{click:()=>addEvent({kind:'rebuy', p:p.id, n:1})}, text:`Rebuy +${fmt(B)}`}),
+      el('button',{class:'btn sell', type:'button', disabled: !others.length, 'aria-expanded': String(openSell===p.id),
+        on:{click:()=>{ openSell = openSell===p.id ? null : p.id; sellUnits=1; sellTo=''; renderPlayers(); }}, text:'Sell chips…'}),
+      removeBtn);
+    const li = el('li',null, top, actions);
+    if (openSell === p.id) li.append(sellBox(p, others));
+    ul.append(li);
+  }
+}
+
+function sellBox(p, others){
+  const B = S.buyIn;
+  const sel = el('select',{id:'sellTo-'+p.id, on:{change:e=>{ sellTo = e.target.value; confirm.disabled = !sellTo; }}},
+    el('option',{value:'', text:'Choose buyer'}), ...others.map(o => el('option',{value:o.id, text:o.name, selected: o.id===sellTo})));
+  const out = el('output',{text:String(sellUnits)});
+  const value = el('span',{style:'font-weight:600', text:`= ${fmt(sellUnits*B)}`});
+  const step = d => { sellUnits = Math.max(1, Math.min(20, sellUnits + d)); out.textContent = sellUnits; value.textContent = `= ${fmt(sellUnits*B)}`; };
+  const confirm = el('button',{class:'btn primary', type:'button', disabled: !sellTo, on:{click:()=>{
+    if (!sellTo) return;
+    const to = sellTo; openSell = null;
+    addEvent({kind:'sale', p:p.id, to, n:sellUnits});
+    toast(`${p.name} sold ${fmt(sellUnits*B)} of chips to ${nameOf(to)}`);
+  }}, text:'Record sale'});
+  return el('div',{class:'sellbox'},
+    el('div',{class:'hint', style:'color:var(--ink)', text:`${p.name} sells chips worth buy-ins. The buyer pays ${p.name} directly; the pot does not change.`}),
+    el('div',{class:'row'},
+      el('div',{class:'field'}, el('label',{text:'Buy-ins of chips'}),
+        el('div',{class:'row', style:'align-items:center'},
+          el('div',{class:'stepper'}, el('button',{type:'button','aria-label':'Fewer', on:{click:()=>step(-1)}, text:'−'}), out, el('button',{type:'button','aria-label':'More', on:{click:()=>step(1)}, text:'+'})),
+          value)),
+      el('div',{class:'field grow'}, el('label',{for:'sellTo-'+p.id, text:'Sold to'}), sel)),
+    el('div',{class:'p-actions'}, confirm, el('button',{class:'btn', type:'button', on:{click:()=>{ openSell=null; renderPlayers(); }}, text:'Cancel'})));
+}
+
+const hhmm = t => new Date(t).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+function eventText(e){
+  const B = S.buyIn;
+  if (e.kind==='buyin') return [`${nameOf(e.p)} bought in`, fmt(e.n*B)];
+  if (e.kind==='rebuy') return [`${nameOf(e.p)} rebought`, fmt(e.n*B)];
+  return [`${nameOf(e.p)} sold ${e.n} buy-in${e.n===1?'':'s'} of chips to ${nameOf(e.to)}`, fmt(e.n*B)];
+}
+function renderLog(){
+  const ul = $('log'); ul.textContent = '';
+  const evs = [...S.events].sort((a,b)=>b.t-a.t);
+  if (!evs.length){ ul.append(el('li',{class:'hint', text:'Buy-ins, rebuys and sales show up here.'})); return; }
+  for (const e of evs){
+    const [txt, amt] = eventText(e);
+    ul.append(el('li',null, el('time',{text:hhmm(e.t)}), el('span',{class:'txt', text:txt}), el('span',{class:'amt', text:amt}),
+      e.kind==='buyin' ? null : el('button',{class:'undo', type:'button', on:{click:()=>{ S.events = S.events.filter(x=>x.id!==e.id); leaveExample(false); commit(); toast('Undone'); }}, text:'Undo'})));
+  }
+}
+
+function fillSelect(sel, value, exclude){
+  sel.textContent = '';
+  sel.append(el('option',{value:'', text:'Choose player'}));
+  for (const p of S.players) if (p.id !== exclude) sel.append(el('option',{value:p.id, text:p.name, selected:p.id===value}));
+}
+function renderPayout(){
+  const po = S.payout;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode===po.mode)));
+  fillSelect($('first'), po.first, null);
+  fillSelect($('second'), po.second, po.first);
+  const split = po.mode==='split';
+  $('secondWrap').hidden = !split; $('splitWrap').hidden = !split;
+  $('first').previousElementSibling.textContent = split ? 'Winner' : 'Winner (takes the pot)';
+  document.querySelectorAll('#splitSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p===po.pct)));
+  $('pct').value = po.pct;
+  const r = payouts();
+  $('payWarn').hidden = !r.warn; $('payWarn').textContent = r.warn;
+}
+
+function renderResults(){
+  const tb = $('results'); tb.textContent = '';
+  const rs = rows(), po = S.payout, {ok} = payouts();
+  for (const r of rs){
+    const place = r.p.id===po.first ? '1st' : (po.mode==='split' && r.p.id===po.second ? '2nd' : '');
+    tb.append(el('tr',null,
+      el('td',null, r.p.name, place ? el('span',{class:'place', text:place}) : null),
+      el('td',{text:String(r.buys)}), el('td',{text:fmt(r.intoPot)}),
+      el('td',{text: r.sold ? fmt(r.soldV) : '–'}), el('td',{text: r.bought ? fmt(r.boughtV) : '–'}),
+      el('td',{text: r.pay ? fmt(r.pay) : '–'}),
+      el('td',{class: r.net>0.004?'pos':r.net<-0.004?'neg':'', text: ok ? fmt(r.net,true) : '…'})));
+  }
+  if (!rs.length) tb.append(el('tr',null, el('td',{colspan:'7', class:'hint', text:'Results appear once players are added.'})));
+  const tl = $('transfers'); tl.textContent = '';
+  if (!ok){ tl.append(el('li',{class:'hint', text:'Choose the payout first.'})); return; }
+  const list = transfers(rs);
+  if (!list.length) tl.append(el('li',{class:'hint', text:'Nothing to settle.'}));
+  for (const t of list) tl.append(el('li',null, el('strong',{text:t.from}), ' pays ', el('strong',{text:t.to}), ' ', el('span',{class:'pos', text:fmt(t.v)})));
+}
+
+/* ---------- saved game record ---------- */
+const pad = n => String(n).padStart(2,'0');
+function stamp(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`; }
+function buildRecord(){
+  const rs = rows(), po = S.payout, pr = payouts();
+  return {
+    version: 1,
+    startedAt: new Date(S.startedAt).toISOString(),
+    endedAt: new Date().toISOString(),
+    buyIn: S.buyIn, currency: 'EUR',
+    totalBuyIns: totalBuys(), pot: pot(),
+    payout: {mode: po.mode, pct: po.mode==='split' ? po.pct : 100,
+      first: nameOf(po.first), second: po.mode==='split' ? nameOf(po.second) : null},
+    players: rs.map(r => ({name:r.p.name, buyIns:r.buys, chipsSold:r.sold, chipsBought:r.bought,
+      intoPot:r.intoPot, soldValue:r.soldV, boughtValue:r.boughtV, payout:r.pay, net:r.net})),
+    settleUp: pr.ok ? transfers(rs) : [],
+    events: [...S.events].sort((a,b)=>a.t-b.t).map(e => ({time:new Date(e.t).toISOString(), kind:e.kind,
+      player:nameOf(e.p), to: e.kind==='sale' ? nameOf(e.to) : undefined, buyIns:e.n, amount: round2(e.n*S.buyIn)}))
+  };
+}
+
+/* ---------- GitHub ---------- */
+const GH_KEY = 'poker-night-github-v1', GAMES_DIR = 'docs/games';
+function guessRepo(){
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+  if (!m) return '';
+  const seg = location.pathname.split('/').filter(Boolean)[0];
+  return seg && !/\.html?$/.test(seg) ? `${m[1]}/${seg}` : `${m[1]}/${m[1]}.github.io`;
+}
+let GH = {repo:'', branch:'main', token:''};
+try { Object.assign(GH, JSON.parse(localStorage.getItem(GH_KEY)) || {}); } catch(e){}
+if (!GH.repo) GH.repo = guessRepo();
+function saveGH(){ try{ localStorage.setItem(GH_KEY, JSON.stringify(GH)); }catch(e){} }
+const repoOk = () => /^[\w.-]+\/[\w.-]+$/.test(GH.repo);
+function ghHeaders(auth){
+  const h = {'Accept':'application/vnd.github+json'};
+  if (auth && GH.token) h.Authorization = 'Bearer ' + GH.token;
+  return h;
+}
+const enc = s => encodeURIComponent(s).replace(/%2F/g,'/');
+function b64utf8(str){
+  const bytes = new TextEncoder().encode(str); let bin = '';
+  for (let i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i,i+0x8000));
+  return btoa(bin);
+}
+async function ghError(res){
+  let msg = ''; try { msg = (await res.json()).message || ''; } catch(e){}
+  if (res.status===401) return 'GitHub rejected the token. Check it in Settings or make a new one.';
+  if (res.status===403) return 'This token cannot write to the repo. It needs Contents: Read and write on this repository.' + (msg?` (${msg})`:'');
+  if (res.status===404) return `GitHub could not find ${GH.repo} on branch ${GH.branch}. Check the repository and branch in Settings.`;
+  return `GitHub said: ${res.status} ${msg}`;
+}
+async function commitGame(record){
+  const d = new Date(record.endedAt);
+  let name = `${stamp(d)}.json`;
+  const path = `${GAMES_DIR}/${name}`;
+  const res = await fetch(`https://api.github.com/repos/${enc(GH.repo)}/contents/${enc(path)}`, {
+    method:'PUT', headers:{...ghHeaders(true), 'Content-Type':'application/json'},
+    body: JSON.stringify({message:`Add poker game ${stamp(d)}`, branch: GH.branch || 'main',
+      content: b64utf8(JSON.stringify(record, null, 2) + '\n')})
+  });
+  if (!res.ok) throw new Error(await ghError(res));
+  return path;
+}
+async function loadGames(){
+  const base = `https://api.github.com/repos/${enc(GH.repo)}/contents/${enc(GAMES_DIR)}?ref=${encodeURIComponent(GH.branch||'main')}`;
+  const res = await fetch(base, {headers: ghHeaders(true), cache:'no-store'});
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(res.status===403 ? 'GitHub is limiting requests right now. Try again in a few minutes.' : await ghError(res));
+  const files = (await res.json()).filter(f => f.type==='file' && /\.json$/.test(f.name));
+  const games = await Promise.all(files.map(async f => {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${enc(GH.repo)}/contents/${enc(f.path)}?ref=${encodeURIComponent(GH.branch||'main')}`,
+        {headers:{...ghHeaders(true), Accept:'application/vnd.github.raw+json'}, cache:'no-store'});
+      if (!r.ok) return null;
+      const g = await r.json();
+      return g && Array.isArray(g.players) ? g : null;
+    } catch(e){ return null; }
+  }));
+  return games.filter(Boolean).sort((a,b) => String(b.endedAt).localeCompare(String(a.endedAt)));
+}
+
+/* ---------- history view ---------- */
+let historyCache = null;
+async function showHistory(force){
+  const status = $('histStatus'), body = $('histBody');
+  if (!repoOk()){ status.textContent = 'Set the GitHub repository in Settings to see the history.'; body.hidden = true; return; }
+  if (historyCache && !force){ renderHistory(historyCache); return; }
+  status.textContent = 'Loading games from GitHub…';
+  try { historyCache = await loadGames(); renderHistory(historyCache); }
+  catch(err){ status.textContent = err.message || 'Could not load the history.'; body.hidden = true; }
+}
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : 0;
+function renderHistory(games){
+  const status = $('histStatus'), body = $('histBody');
+  if (!games.length){ status.textContent = 'No games saved yet. End a game to add the first one.'; body.hidden = true; return; }
+  const totalPot = games.reduce((a,g)=>a+num(g.pot),0);
+  status.textContent = `${games.length} night${games.length===1?'':'s'} · ${fmt(totalPot)} played in total`;
+  body.hidden = false;
+  const board = new Map();
+  for (const g of games){
+    for (const p of g.players){
+      const k = String(p.name).trim(), key = k.toLowerCase();
+      const b = board.get(key) || {name:k, games:0, wins:0, seconds:0, paid:0, net:0};
+      b.games++; b.paid += num(p.intoPot) + num(p.boughtValue); b.net = round2(b.net + num(p.net));
+      if (g.payout && String(g.payout.first).toLowerCase()===key) b.wins++;
+      if (g.payout && g.payout.second && String(g.payout.second).toLowerCase()===key) b.seconds++;
+      board.set(key, b);
+    }
+  }
+  const lb = $('leaderboard'); lb.textContent = '';
+  for (const b of [...board.values()].sort((a,c)=>c.net-a.net || c.wins-a.wins))
+    lb.append(el('tr',null, el('td',{text:b.name}), el('td',{text:String(b.games)}), el('td',{text:String(b.wins)}),
+      el('td',{text:String(b.seconds)}), el('td',{text:fmt(b.paid)}),
+      el('td',{class:b.net>0.004?'pos':b.net<-0.004?'neg':'', text:fmt(b.net,true)})));
+  const list = $('gamesList'); list.textContent = '';
+  for (const g of games){
+    const d = new Date(g.startedAt || g.endedAt);
+    const when = isNaN(d) ? 'Unknown date' : d.toLocaleDateString('en-GB',{weekday:'short', day:'numeric', month:'short', year:'numeric'});
+    const po = g.payout || {};
+    const who = po.mode==='split' ? `${po.first} ${po.pct}% · ${po.second} ${100-num(po.pct)}%` : `${po.first} took it all`;
+    const tb = el('tbody');
+    for (const p of [...g.players].sort((a,b)=>num(b.net)-num(a.net)))
+      tb.append(el('tr',null, el('td',{text:String(p.name)}), el('td',{text:String(num(p.buyIns))}),
+        el('td',{text: num(p.soldValue) ? fmt(num(p.soldValue)) : '–'}), el('td',{text: num(p.boughtValue) ? fmt(num(p.boughtValue)) : '–'}),
+        el('td',{text: num(p.payout) ? fmt(num(p.payout)) : '–'}),
+        el('td',{class:num(p.net)>0.004?'pos':num(p.net)<-0.004?'neg':'', text:fmt(num(p.net),true)})));
+    list.append(el('details',null,
+      el('summary',null, el('div',null, el('div',{class:'when', text:when}), el('div',{class:'who', text:`${g.players.length} players · buy-in ${fmt(num(g.buyIn))} · ${who}`})),
+        el('div',{class:'potv', text:fmt(num(g.pot))})),
+      el('div',{class:'detail'}, el('div',{class:'tablewrap'}, el('table',null,
+        el('thead',null, el('tr',null, ...['Player','Buy-ins','Sold','Bought','Payout','Net'].map(h=>el('th',{text:h})))), tb)))));
+  }
+}
+function setView(history){
+  $('historyView').hidden = !history; $('gameView').hidden = history;
+  $('historyBtn').setAttribute('aria-pressed', String(history));
+  $('historyBtn').textContent = history ? 'Back to game' : 'History';
+  if (history) showHistory(false);
+}
+
+/* ---------- misc UI ---------- */
+let toastTimer;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true, 2200); }
+function armed(btn, label, fn){
+  const orig = btn.dataset.orig || btn.textContent;
+  const disarm = () => { clearTimeout(btn._armT); delete btn.dataset.armed; delete btn.dataset.orig; btn.classList.remove('armed'); };
+  if (btn.dataset.armed){ disarm(); btn.textContent = orig; fn(); return; }
+  btn.dataset.armed='1'; btn.dataset.orig=orig; btn.textContent=label; btn.classList.add('armed');
+  btn._armT = setTimeout(()=>{ if (btn.dataset.armed){ disarm(); btn.textContent = orig; } }, 3500);
+}
+
+$('settingsBtn').addEventListener('click', e => { const s=$('settings'); s.hidden=!s.hidden; e.currentTarget.setAttribute('aria-expanded', String(!s.hidden)); });
+function setBuyIn(v){ v = round2(+v); if (!(v>0)) return; S.buyIn = v; commit(); }
+$('buyIn').addEventListener('change', e => setBuyIn(e.target.value));
+document.querySelectorAll('#buyInPresets button').forEach(b => b.addEventListener('click', () => setBuyIn(b.dataset.v)));
+$('clearExample').addEventListener('click', () => { leaveExample(true); commit(); $('newName').focus(); });
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('newName').value.trim();
+  if (!name) return;
+  if (S.players.some(p => p.name.toLowerCase()===name.toLowerCase())){ toast(`${name} is already at the table`); return; }
+  leaveExample(false);
+  const p = {id:uid(), name}; S.players.push(p);
+  S.events.push({id:uid(), t:Date.now(), kind:'buyin', p:p.id, n:1});
+  $('newName').value=''; commit(); $('newName').focus();
+});
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { S.payout.mode = b.dataset.mode; commit(); }));
+$('first').addEventListener('change', e => { S.payout.first = e.target.value; if (S.payout.second===S.payout.first) S.payout.second=''; commit(); });
+$('second').addEventListener('change', e => { S.payout.second = e.target.value; commit(); });
+document.querySelectorAll('#splitSeg button').forEach(b => b.addEventListener('click', () => { S.payout.pct = +b.dataset.p; commit(); }));
+$('pct').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v>=1 && v<=99){ S.payout.pct=v; } commit(); });
+function endWarn(msg){ $('endWarn').hidden = !msg; $('endWarn').textContent = msg || ''; }
+$('resetGame').addEventListener('click', e => armed(e.currentTarget, 'Tap again to clear this game', () => {
+  S = freshState(S.buyIn); openSell=null; endWarn(''); commit(); toast('Game reset');
+}));
+
+let saving = false;
+$('endGame').addEventListener('click', e => {
+  endWarn('');
+  if (S.example){ endWarn('This is the example night. Tap "Start my game" and play a real one first.'); return; }
+  if (S.players.length < 2){ endWarn('Add at least two players before ending the game.'); return; }
+  if (!payouts().ok){ endWarn('Choose the payout (winner, and second place for a split) before ending the game.'); return; }
+  if (!repoOk() || !GH.token){ endWarn('To save games, open Settings and add the GitHub repository and an access token.'); return; }
+  if (saving) return;
+  armed(e.currentTarget, 'Tap again to save and end', async () => {
+    const btn = $('endGame');
+    saving = true; btn.disabled = true; btn.textContent = 'Saving to GitHub…';
+    try {
+      await commitGame(buildRecord());
+      historyCache = null;
+      S = freshState(S.buyIn); openSell = null; commit();
+      toast('Game saved to history');
+    } catch(err){
+      endWarn((err && err.message) || 'Could not save the game. It is still here; try again.');
+    } finally {
+      saving = false; btn.disabled = false; delete btn.dataset.armed; btn.classList.remove('armed');
+      btn.textContent = 'End game & save to history';
+    }
+  });
+});
+
+/* history + GitHub settings */
+$('historyBtn').addEventListener('click', () => setView($('historyView').hidden));
+$('refreshHistory').addEventListener('click', () => showHistory(true));
+function renderGH(){
+  $('ghRepo').value = GH.repo; $('ghBranch').value = GH.branch;
+  $('ghToken').value = ''; $('ghToken').placeholder = GH.token ? 'Token saved on this device' : 'github_pat_…';
+  $('tokenState').textContent = GH.token ? 'A token is saved on this device. Ending a game will commit it.' : 'No token on this device. Others can still view the history.';
+  $('forgetToken').hidden = !GH.token;
+}
+$('ghRepo').addEventListener('change', e => { GH.repo = e.target.value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/+$/,''); historyCache=null; saveGH(); renderGH(); });
+$('ghBranch').addEventListener('change', e => { GH.branch = e.target.value.trim() || 'main'; historyCache=null; saveGH(); renderGH(); });
+$('ghToken').addEventListener('change', e => { const v = e.target.value.trim(); if (v){ GH.token = v; saveGH(); renderGH(); toast('Token saved on this device'); } });
+$('forgetToken').addEventListener('click', () => { GH.token = ''; saveGH(); renderGH(); toast('Token removed from this device'); });
+
+render(); renderGH();
+if (location.hash === '#history') setView(true);
+})();
+</script>
