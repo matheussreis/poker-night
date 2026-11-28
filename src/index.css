@@ -1,18 +1,133 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Palette carried over from docs/index.html: felt-green table, chip red, gold for places. */
 :root {
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
-  color-scheme: light dark;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --radius: 0.625rem;
+
+  --background: #f2f4f1;
+  --foreground: #15211b;
+  --card: #ffffff;
+  --card-foreground: #15211b;
+  --popover: #ffffff;
+  --popover-foreground: #15211b;
+  --primary: #1e5b44;
+  --primary-foreground: #f4faf6;
+  --secondary: #e3eee8;
+  --secondary-foreground: #15211b;
+  --muted: #e9ece9;
+  --muted-foreground: #5a6a62;
+  --accent: #e3eee8;
+  --accent-foreground: #15211b;
+  --destructive: #b3322c;
+  --destructive-foreground: #ffffff;
+  --border: #d8dfda;
+  --input: #d8dfda;
+  --ring: #1e5b44;
+
+  --felt: #1e5b44;
+  --felt-foreground: #f4faf6;
+  --felt-soft: #e3eee8;
+  --chip: #b3322c;
+  --chip-soft: #f7e4e2;
+  --gold: #9a6b12;
+  --positive: #1e5b44;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+.dark {
+  --background: #0d1411;
+  --foreground: #e6eee9;
+  --card: #151f1a;
+  --card-foreground: #e6eee9;
+  --popover: #151f1a;
+  --popover-foreground: #e6eee9;
+  --primary: #2c7a5c;
+  --primary-foreground: #eaf5ee;
+  --secondary: #1b3328;
+  --secondary-foreground: #e6eee9;
+  --muted: #1b2621;
+  --muted-foreground: #93a39a;
+  --accent: #1b3328;
+  --accent-foreground: #e6eee9;
+  --destructive: #ec6f66;
+  --destructive-foreground: #0d1411;
+  --border: #25332c;
+  --input: #25332c;
+  --ring: #e0b252;
+
+  --felt: #163e2f;
+  --felt-foreground: #eaf5ee;
+  --felt-soft: #1b3328;
+  --chip: #ec6f66;
+  --chip-soft: #3a1e1c;
+  --gold: #e0b252;
+  --positive: #5cc594;
 }
 
-body {
-  margin: 0;
-  min-height: 100svh;
+@theme inline {
+  --font-sans:
+    'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Archivo Variable', 'Arial Narrow', system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-felt: var(--felt);
+  --color-felt-foreground: var(--felt-foreground);
+  --color-felt-soft: var(--felt-soft);
+  --color-chip: var(--chip);
+  --color-chip-soft: var(--chip-soft);
+  --color-gold: var(--gold);
+  --color-positive: var(--positive);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply min-h-svh bg-background font-sans text-[15px] leading-[1.45] text-foreground tabular-nums antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-balance;
+    font-stretch: 85%;
+  }
 }
