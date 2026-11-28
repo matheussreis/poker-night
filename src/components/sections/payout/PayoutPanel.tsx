@@ -14,7 +14,7 @@ export default function PayoutPanel({ game, editor }: PayoutPanelProps) {
     <Section id="payout" title="Payout">
       <Card className="py-4">
         <CardContent className="flex flex-col gap-3.5 px-4">
-          {editor ?? <PayoutSummary game={game} />}
+          {editor || <PayoutSummary game={game} />}
         </CardContent>
       </Card>
     </Section>

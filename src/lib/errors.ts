@@ -66,6 +66,12 @@ export function toUserMessage(error: unknown): string {
     if (endGameMessage) {
       return endGameMessage;
     }
+    if (error.code === 'invalid_credentials') {
+      return 'Wrong email or password. Check both and try again.';
+    }
+    if (error.message.includes('one_live_game')) {
+      return 'A game is already running. Reload to see it.';
+    }
     if (error.code === '23505') {
       return GAME_MESSAGES['name-taken'];
     }

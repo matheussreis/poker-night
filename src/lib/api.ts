@@ -1,4 +1,4 @@
-import type { PostgrestError } from '@supabase/supabase-js';
+import type { PostgrestError, Session } from '@supabase/supabase-js';
 
 import type {
   GameEvent,
@@ -167,4 +167,45 @@ export async function endGame(
     p_results: results.map((row) => ({ ...row })),
   });
   check(error);
+}
+
+export async function checkIsOwner(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('is_owner');
+  check(error);
+  return data === true;
+}
+
+interface Credentials {
+  email: string;
+  password: string;
+}
+
+export async function signInWithPassword({
+  email,
+  password,
+}: Credentials): Promise<void> {
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  });
+  if (error) {
+    throw new ApiError(error.code ?? 'auth', error.message);
+  }
+}
+
+export async function signOut(): Promise<void> {
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    throw new ApiError(error.code ?? 'auth', error.message);
+  }
+}
+
+/** Calls back with the current session now and on every change. */
+export function subscribeToAuth(
+  onChange: (session: Session | null) => void,
+): () => void {
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    onChange(session);
+  });
+  return () => data.subscription.unsubscribe();
 }

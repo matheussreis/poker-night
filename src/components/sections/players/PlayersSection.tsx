@@ -1,12 +1,12 @@
 import Section from '@/components/Section';
-import type { LiveGame } from '@/types';
+import type { LiveGame, Player } from '@/types';
 
 import PlayerRow from './PlayerRow';
 
 interface PlayersSectionProps {
   game: LiveGame;
   form?: React.ReactNode;
-  renderActions?: (playerId: string) => React.ReactNode;
+  renderActions?: (player: Player) => React.ReactNode;
 }
 
 export default function PlayersSection({
@@ -31,7 +31,7 @@ export default function PlayersSection({
         )}
         {game.players.map((player) => (
           <PlayerRow key={player.id} game={game} player={player}>
-            {renderActions?.(player.id)}
+            {renderActions?.(player)}
           </PlayerRow>
         ))}
       </ul>

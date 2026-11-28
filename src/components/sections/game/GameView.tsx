@@ -1,13 +1,26 @@
+import ActivityLog from '@/components/sections/activity/ActivityLog';
+import PayoutEditor from '@/components/sections/payout/PayoutEditor';
+import PayoutPanel from '@/components/sections/payout/PayoutPanel';
+import AddPlayerForm from '@/components/sections/players/AddPlayerForm';
+import PlayerActions from '@/components/sections/players/PlayerActions';
+import PlayersSection from '@/components/sections/players/PlayersSection';
+import GameActions from '@/components/sections/results/GameActions';
+import ResultsSection from '@/components/sections/results/ResultsSection';
+import BuyInField from '@/components/sections/settings/BuyInField';
+import { useAuth } from '@/hooks/use-auth';
 import { useLiveGame } from '@/hooks/use-live-game';
 
-import ActivityLog from '@/components/sections/activity/ActivityLog';
-import PayoutPanel from '@/components/sections/payout/PayoutPanel';
-import PlayersSection from '@/components/sections/players/PlayersSection';
-import ResultsSection from '@/components/sections/results/ResultsSection';
 import NoGameState from './NoGameState';
+import NotSavedBanner from './NotSavedBanner';
+import StartGameButton from './StartGameButton';
 
-export default function GameView() {
-  const { game, status, error, reload } = useLiveGame();
+interface GameViewProps {
+  isSettingsOpen: boolean;
+}
+
+export default function GameView({ isSettingsOpen }: GameViewProps) {
+  const { isOwner } = useAuth();
+  const { game, status, error, reload, undo } = useLiveGame();
 
   if (status === 'loading') {
     return <p className="text-muted-foreground">Loading the game…</p>;
@@ -22,16 +35,38 @@ export default function GameView() {
       </div>
     );
   }
-  if (!game) {
-    return <NoGameState />;
-  }
 
   return (
     <div className="flex flex-col gap-7">
-      <PlayersSection game={game} />
-      <ActivityLog game={game} />
-      <PayoutPanel game={game} />
-      <ResultsSection game={game} />
+      {isOwner && <NotSavedBanner />}
+      {!game && <NoGameState action={isOwner && <StartGameButton />} />}
+      {game && (
+        <>
+          {isOwner && isSettingsOpen && (
+            <section id="settings">
+              <BuyInField buyIn={game.buyIn} />
+            </section>
+          )}
+          <PlayersSection
+            game={game}
+            form={isOwner && <AddPlayerForm />}
+            renderActions={
+              isOwner
+                ? (player) => <PlayerActions game={game} player={player} />
+                : undefined
+            }
+          />
+          <ActivityLog game={game} onUndo={isOwner ? undo : undefined} />
+          <PayoutPanel
+            game={game}
+            editor={isOwner && <PayoutEditor game={game} />}
+          />
+          <ResultsSection
+            game={game}
+            actions={isOwner && <GameActions game={game} />}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -38,10 +38,10 @@ export default function Header({
     <header className="bg-felt pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] pb-6 text-felt-foreground">
       <div className="mx-auto flex max-w-180 flex-col gap-4 px-[max(1rem,env(safe-area-inset-left,0px))]">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-display text-base font-bold tracking-[0.06em] uppercase [font-stretch:80%] opacity-90">
+          <span className="min-w-0 font-display text-[0.85rem] font-bold tracking-[0.06em] whitespace-nowrap uppercase [font-stretch:80%] opacity-90 sm:text-base">
             Poker Night Ledger
           </span>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-none gap-1.5">
             <HeaderButton
               isActive={isHistory}
               onClick={() => onViewChange(isHistory ? 'game' : 'history')}
@@ -93,7 +93,7 @@ export function HeaderButton({
       type="button"
       aria-pressed={isActive}
       className={cn(
-        'rounded-full border border-felt-foreground/40 px-3.5 py-1.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-gold',
+        'rounded-full border border-felt-foreground/40 px-3 py-1.5 text-[0.8rem] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-gold sm:px-3.5 sm:text-sm',
         isActive
           ? 'bg-felt-foreground text-felt'
           : 'text-felt-foreground hover:bg-felt-foreground/10',
