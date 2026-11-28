@@ -1,6 +1,6 @@
 # Poker Night Ledger — React + Supabase plan
 
-Rebuild the current single-file tracker (`reference/index.html`, the behaviour reference for the game screen and the money math) as a React + TypeScript app.
+Rebuild the current single-file tracker (`docs/index.html`, the behaviour reference for the game screen and the money math) as a React + TypeScript app.
 - Hosting: GitHub Pages.
 - Data: Supabase.
 - Access: **one editor (the owner)**. Everyone else gets a **read-only** view of the live game and the history.
@@ -13,7 +13,7 @@ Follow the `react-typescript-standards` skill for structure and style. This plan
 
 - **GitHub repo** `matheussreis/poker-night`, default branch **`master`** (the branch is deliberately named `master`; don't rename it). Pages → Source: **GitHub Actions**. Site URL: `https://matheussreis.github.io/poker-night/`.
 - **Vite scaffold** already committed (React + TS template, minimal cleanup). It uses **oxlint**: keep it instead of adding ESLint (`npm run lint`). Use the versions already installed and adapt the Tailwind/shadcn setup steps to them; don't downgrade.
-- **`reference/index.html`**: the old single-file app, used only as a behaviour reference. It isn't part of the build.
+- **`docs/index.html`**: the old single-file app, used only as a behaviour reference. It isn't part of the build.
 - **Supabase project** on the Free plan, with no card.
 - **Supabase GitHub integration** connected to this repo: Supabase directory `supabase`, production branch `master`. **Migrations in `supabase/migrations/` are applied automatically on push to `master`.** Don't run `supabase db push`, and don't ask for database credentials.
 - **Auth:** sign-ups disabled, owner user created, Site URL = the GitHub Pages URL.
@@ -62,7 +62,7 @@ Follow the `react-typescript-standards` skill for structure and style. This plan
 
 **Removed on purpose:** Markdown/JSON export, the GitHub token, and the example game. The empty state replaces the example.
 
-### Money rules (must match `reference/index.html`)
+### Money rules (must match `docs/index.html`)
 
 ```
 pot            = (Σ buyins + rebuys units) × buyIn
@@ -111,7 +111,9 @@ poker-night/
       0004_realtime.sql
       0005_owner.sql              # inserts the owner's user id into owners
     config.toml                   # from `supabase init`; needed by the GitHub integration
-  reference/index.html            # old single-file app; behaviour reference only, not built
+  docs/
+    PLAN.md                       # this plan
+    index.html                    # old single-file app; behaviour reference only, not built
   .env.example                    # VITE_SUPABASE_URL=, VITE_SUPABASE_ANON_KEY= (no values)
   .env.local                      # real values; git-ignored
   src/
@@ -344,7 +346,7 @@ Unstable connection at the table: optimistic UI plus idempotent uuids means a fa
 **Database:** handled by the Supabase GitHub integration on push to `master` (§5). No workflow is needed.
 
 **`deploy.yml`** (the site)
-- Trigger: push to `master` with `paths-ignore: ['supabase/**', 'reference/**', '*.md']`, plus `workflow_dispatch`.
+- Trigger: push to `master` with `paths-ignore: ['supabase/**', 'docs/**', '**/*.md']`, plus `workflow_dispatch`.
 - Two jobs:
   - **`build`:** checkout → setup-node (LTS, npm cache) → `npm ci` → `npm run types:check` → `npm run lint` → `npm run test -- --run` → `npm run build` → `actions/upload-pages-artifact` (`dist`). The build step gets `env: { VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}, VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }} }`. These are **repository** variables, which is why `build` needs no `environment:`. Fail the build if either one is empty.
   - **`deploy`:** `needs: build`, `environment: github-pages`, `actions/deploy-pages`.
