@@ -1,0 +1,105 @@
+import { formatEuro } from '@/lib/money';
+import { pluralize } from '@/lib/formatters';
+import { pot, totalBuyIns } from '@/lib/game';
+import { cn } from '@/lib/utils';
+import type { View } from '@/hooks/use-hash-view';
+import type { LiveGame } from '@/types';
+
+const MAX_CHIPS = 24;
+
+interface HeaderProps {
+  game: LiveGame | null;
+  view: View;
+  onViewChange: (view: View) => void;
+  actions?: React.ReactNode;
+}
+
+function potSubtitle(game: LiveGame | null): string {
+  if (!game) {
+    return 'No game running';
+  }
+  const buyIns = totalBuyIns(game);
+  if (game.players.length === 0) {
+    return `Buy-in ${formatEuro(game.buyIn)} · add players to start`;
+  }
+  return `${pluralize(buyIns, 'buy-in')} × ${formatEuro(game.buyIn)} · ${pluralize(game.players.length, 'player')}`;
+}
+
+export default function Header({
+  game,
+  view,
+  onViewChange,
+  actions,
+}: HeaderProps) {
+  const chipCount = game ? Math.min(totalBuyIns(game), MAX_CHIPS) : 0;
+  const isHistory = view === 'history';
+
+  return (
+    <header className="bg-felt pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] pb-6 text-felt-foreground">
+      <div className="mx-auto flex max-w-180 flex-col gap-4 px-[max(1rem,env(safe-area-inset-left,0px))]">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-display text-base font-bold tracking-[0.06em] uppercase [font-stretch:80%] opacity-90">
+            Poker Night Ledger
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            <HeaderButton
+              isActive={isHistory}
+              onClick={() => onViewChange(isHistory ? 'game' : 'history')}
+            >
+              {isHistory ? 'Back to game' : 'History'}
+            </HeaderButton>
+            {actions}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold tracking-[0.09em] uppercase opacity-75">
+              Pot
+            </div>
+            <div
+              className="font-display text-[clamp(3.2rem,14vw,5rem)] leading-[0.9] font-extrabold tracking-tight [font-stretch:75%]"
+              aria-live="polite"
+            >
+              {formatEuro(game ? pot(game) : 0)}
+            </div>
+            <div className="text-[0.92rem] opacity-85">{potSubtitle(game)}</div>
+          </div>
+          <div className="flex max-w-65 flex-wrap gap-1.5" aria-hidden="true">
+            {Array.from({ length: chipCount }, (_, index) => (
+              <span
+                // Chips are identical and only ever appended or trimmed.
+                key={index}
+                className="size-4.5 rounded-full bg-felt-foreground opacity-90 shadow-[inset_0_0_0_3px_var(--felt),inset_0_0_0_5px_var(--felt-foreground)] motion-safe:last:animate-in motion-safe:last:zoom-in-50"
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+interface HeaderButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  isActive?: boolean;
+}
+
+export function HeaderButton({
+  isActive = false,
+  className,
+  ...props
+}: HeaderButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={isActive}
+      className={cn(
+        'rounded-full border border-felt-foreground/40 px-3.5 py-1.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-gold',
+        isActive
+          ? 'bg-felt-foreground text-felt'
+          : 'text-felt-foreground hover:bg-felt-foreground/10',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
