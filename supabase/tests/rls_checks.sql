@@ -64,18 +64,25 @@ begin
     raise exception using errcode = 'PT001', message = 'FAIL: anon inserted an event';
   exception when insufficient_privilege then null;
   end;
+  -- A write either has no privilege (error) or matches no rows under RLS.
   foreach v_table in array array['games', 'players', 'events', 'game_results', 'owners'] loop
-    execute format('delete from public.%I', v_table);
+    begin
+      execute format('delete from public.%I', v_table);
+      get diagnostics v_count = row_count;
+      if v_count <> 0 then
+        raise exception 'FAIL: anon deleted % rows from %', v_count, v_table;
+      end if;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
+  begin
+    update public.games set buy_in = 99;
     get diagnostics v_count = row_count;
     if v_count <> 0 then
-      raise exception 'FAIL: anon deleted % rows from %', v_count, v_table;
+      raise exception 'FAIL: anon updated % games', v_count;
     end if;
-  end loop;
-  update public.games set buy_in = 99;
-  get diagnostics v_count = row_count;
-  if v_count <> 0 then
-    raise exception 'FAIL: anon updated % games', v_count;
-  end if;
+  exception when insufficient_privilege then null;
+  end;
   begin
     perform public.end_game(gen_random_uuid(), '[]'::jsonb);
     raise exception using errcode = 'PT001', message = 'FAIL: anon called end_game';
@@ -189,12 +196,20 @@ begin
   exception when insufficient_privilege then null;
   end;
   foreach v_table in array array['games', 'players', 'events', 'game_results'] loop
-    execute format('delete from public.%I', v_table);
-    get diagnostics v_count = row_count;
-    if v_count <> 0 then
-      raise exception 'FAIL: non-owner deleted % rows from %', v_count, v_table;
-    end if;
+    begin
+      execute format('delete from public.%I', v_table);
+      get diagnostics v_count = row_count;
+      if v_count <> 0 then
+        raise exception 'FAIL: non-owner deleted % rows from %', v_count, v_table;
+      end if;
+    exception when insufficient_privilege then null;
+    end;
   end loop;
+  update public.games set buy_in = 99;
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then
+    raise exception 'FAIL: non-owner updated % games', v_count;
+  end if;
   begin
     perform public.end_game(gen_random_uuid(), '[]'::jsonb);
     raise exception using errcode = 'PT001', message = 'FAIL: non-owner called end_game';
