@@ -1,9 +1,10 @@
-import { formatEuro } from '@/lib/money';
+import { useHistory } from '@/hooks/use-history';
 import { pluralize } from '@/lib/formatters';
 import { pot, totalBuyIns } from '@/lib/game';
+import { formatEuro } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import type { View } from '@/hooks/use-hash-view';
-import type { LiveGame } from '@/types';
+import type { History, LiveGame } from '@/types';
 
 const MAX_CHIPS = 24;
 
@@ -14,15 +15,27 @@ interface HeaderProps {
   actions?: React.ReactNode;
 }
 
-function potSubtitle(game: LiveGame | null): string {
-  if (!game) {
+function allTimePot(history: History | null): number {
+  return history?.nights.reduce((sum, night) => sum + night.pot, 0) ?? 0;
+}
+
+function potLabel(game: LiveGame | null): string {
+  return game ? 'Pot' : 'All-time pot';
+}
+
+function potSubtitle(game: LiveGame | null, history: History | null): string {
+  if (game) {
+    const buyIns = totalBuyIns(game);
+    if (game.players.length === 0) {
+      return `Buy-in ${formatEuro(game.buyIn)} · add players to start`;
+    }
+    return `${pluralize(buyIns, 'buy-in')} × ${formatEuro(game.buyIn)} · ${pluralize(game.players.length, 'player')}`;
+  }
+  const gamesPlayed = history?.nights.length ?? 0;
+  if (gamesPlayed === 0) {
     return 'No game running';
   }
-  const buyIns = totalBuyIns(game);
-  if (game.players.length === 0) {
-    return `Buy-in ${formatEuro(game.buyIn)} · add players to start`;
-  }
-  return `${pluralize(buyIns, 'buy-in')} × ${formatEuro(game.buyIn)} · ${pluralize(game.players.length, 'player')}`;
+  return `${pluralize(gamesPlayed, 'game')} played`;
 }
 
 export default function Header({
@@ -31,6 +44,7 @@ export default function Header({
   onViewChange,
   actions,
 }: HeaderProps) {
+  const { data: history } = useHistory();
   const chipCount = game ? Math.min(totalBuyIns(game), MAX_CHIPS) : 0;
   const isHistory = view === 'history';
 
@@ -54,15 +68,17 @@ export default function Header({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-xs font-semibold tracking-[0.09em] uppercase opacity-75">
-              Pot
+              {potLabel(game)}
             </div>
             <div
               className="font-display text-[clamp(3.2rem,14vw,5rem)] leading-[0.9] font-extrabold tracking-tight [font-stretch:75%]"
               aria-live="polite"
             >
-              {formatEuro(game ? pot(game) : 0)}
+              {formatEuro(game ? pot(game) : allTimePot(history))}
             </div>
-            <div className="text-[0.92rem] opacity-85">{potSubtitle(game)}</div>
+            <div className="text-[0.92rem] opacity-85">
+              {potSubtitle(game, history)}
+            </div>
           </div>
           <div className="flex max-w-65 flex-wrap gap-1.5" aria-hidden="true">
             {Array.from({ length: chipCount }, (_, index) => (
