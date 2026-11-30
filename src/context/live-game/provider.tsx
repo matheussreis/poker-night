@@ -9,6 +9,7 @@ import {
   createGame,
   createPlayer,
   deleteEvent,
+  deleteGame,
   deletePlayer,
   endGame as saveEndedGame,
   findLiveGame,
@@ -145,6 +146,11 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
       gameId,
       onChange: applyLocal,
       onGameRow: handleGameRow,
+      onGameDeleted: (id) => {
+        if (id === gameId) {
+          commit(() => null);
+        }
+      },
       onInvalidPayload: () => {
         toast.error('Got an update the app did not understand. Reloading.');
         void load();
@@ -500,6 +506,21 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
     toast('Game reset');
   }, [isOwner, run]);
 
+  const cancelGame = useCallback(() => {
+    const snapshot = gameRef.current;
+    if (!isOwner || !snapshot) {
+      return;
+    }
+    run({
+      id: `cancel-${snapshot.id}`,
+      label: 'Cancel game',
+      apply: () => null,
+      revert: (latest) => (latest === null ? snapshot : latest),
+      send: () => deleteGame(snapshot.id),
+    });
+    toast('Game cancelled');
+  }, [isOwner, run]);
+
   const endGame = useCallback(async () => {
     if (!isOwner) {
       return false;
@@ -561,6 +582,7 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
       setPayout,
       setChipDenomination,
       reset,
+      cancelGame,
       endGame,
     }),
     [
@@ -582,6 +604,7 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
       setPayout,
       setChipDenomination,
       reset,
+      cancelGame,
       endGame,
     ],
   );

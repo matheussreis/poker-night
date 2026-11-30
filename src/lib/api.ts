@@ -203,6 +203,12 @@ export async function resetGame(gameId: string): Promise<void> {
   check(error);
 }
 
+/** Deletes the game outright (players/events/chips cascade). Used to undo an accidental start. */
+export async function deleteGame(gameId: string): Promise<void> {
+  const { error } = await supabase.from('games').delete().eq('id', gameId);
+  check(error);
+}
+
 export async function endGame(
   gameId: string,
   results: GameResultInput[],

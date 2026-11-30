@@ -9,7 +9,7 @@ interface GameActionsProps {
 }
 
 export default function GameActions({ game }: GameActionsProps) {
-  const { endGame, reset, isEnding } = useLiveGame();
+  const { endGame, reset, cancelGame, isEnding } = useLiveGame();
   const validation = validateForEnd(game);
 
   return (
@@ -30,6 +30,14 @@ export default function GameActions({ game }: GameActionsProps) {
           onConfirm={reset}
         >
           Reset game
+        </ConfirmButton>
+        <ConfirmButton
+          className="border-chip text-chip"
+          confirmLabel="Tap again to delete this game"
+          disabled={isEnding}
+          onConfirm={cancelGame}
+        >
+          Cancel game
         </ConfirmButton>
       </div>
       {!validation.ok && (

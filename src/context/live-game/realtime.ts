@@ -21,6 +21,7 @@ interface SubscribeOptions {
   gameId: string | null;
   onChange: (change: GameChange) => void;
   onGameRow: (row: GameRow) => void;
+  onGameDeleted: (id: string) => void;
   onInvalidPayload: () => void;
   onReconnect: () => void;
 }
@@ -34,6 +35,7 @@ export function subscribeToLiveGame({
   gameId,
   onChange,
   onGameRow,
+  onGameDeleted,
   onInvalidPayload,
   onReconnect,
 }: SubscribeOptions): RealtimeChannel {
@@ -47,6 +49,10 @@ export function subscribeToLiveGame({
       { event: '*', schema: 'public', table: 'games' },
       (payload) => {
         if (payload.eventType === 'DELETE') {
+          const parsed = deletedRowSchema.safeParse(payload.old);
+          if (parsed.success) {
+            onGameDeleted(parsed.data.id);
+          }
           return;
         }
         const parsed = gameRowSchema.safeParse(payload.new);

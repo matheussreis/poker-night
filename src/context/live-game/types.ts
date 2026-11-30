@@ -34,6 +34,7 @@ export interface LiveGameContextType {
   setPayout: (payout: PayoutConfig) => void;
   setChipDenomination: (denomination: ChipDenomination) => void;
   reset: () => void;
+  cancelGame: () => void;
   /** Resolves true once the night is saved to history. */
   endGame: () => Promise<boolean>;
 }
