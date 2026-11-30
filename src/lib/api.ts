@@ -226,18 +226,21 @@ export async function checkIsOwner(): Promise<boolean> {
   return data === true;
 }
 
-interface Credentials {
-  email: string;
-  password: string;
+export async function requestOtp(email: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithOtp({
+    email: email.trim(),
+    options: { shouldCreateUser: false },
+  });
+  if (error) {
+    throw new ApiError(error.code ?? 'auth', error.message);
+  }
 }
 
-export async function signInWithPassword({
-  email,
-  password,
-}: Credentials): Promise<void> {
-  const { error } = await supabase.auth.signInWithPassword({
+export async function verifyOtp(email: string, token: string): Promise<void> {
+  const { error } = await supabase.auth.verifyOtp({
     email: email.trim(),
-    password,
+    token,
+    type: 'email',
   });
   if (error) {
     throw new ApiError(error.code ?? 'auth', error.message);

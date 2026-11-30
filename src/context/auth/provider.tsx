@@ -3,13 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   checkIsOwner,
-  signInWithPassword,
+  requestOtp,
   signOut,
   subscribeToAuth,
+  verifyOtp,
 } from '@/lib/api';
 
 import { AuthContext } from './context';
-import type { SignInCredentials } from './types';
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -53,8 +53,12 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     };
   }, [userId]);
 
-  const signIn = useCallback(async (credentials: SignInCredentials) => {
-    await signInWithPassword(credentials);
+  const handleRequestOtp = useCallback(async (email: string) => {
+    await requestOtp(email);
+  }, []);
+
+  const handleVerifyOtp = useCallback(async (email: string, token: string) => {
+    await verifyOtp(email, token);
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -67,10 +71,19 @@ export default function AuthProvider({ children }: AuthProviderProps) {
       session,
       isOwner: userId !== null && ownerUserId === userId,
       isChecking,
-      signIn,
+      requestOtp: handleRequestOtp,
+      verifyOtp: handleVerifyOtp,
       signOut: handleSignOut,
     }),
-    [session, userId, ownerUserId, isChecking, signIn, handleSignOut],
+    [
+      session,
+      userId,
+      ownerUserId,
+      isChecking,
+      handleRequestOtp,
+      handleVerifyOtp,
+      handleSignOut,
+    ],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
