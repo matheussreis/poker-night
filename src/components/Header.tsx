@@ -1,17 +1,17 @@
+import { Link, useLocation } from 'react-router-dom';
+
+import { useAuth } from '@/hooks/use-auth';
 import { useHistory } from '@/hooks/use-history';
 import { pluralize } from '@/lib/formatters';
 import { pot, totalBuyIns } from '@/lib/game';
 import { formatEuro } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import type { View } from '@/hooks/use-hash-view';
 import type { History, LiveGame } from '@/types';
 
 const MAX_CHIPS = 24;
 
 interface HeaderProps {
   game: LiveGame | null;
-  view: View;
-  onViewChange: (view: View) => void;
   actions?: React.ReactNode;
 }
 
@@ -38,15 +38,12 @@ function potSubtitle(game: LiveGame | null, history: History | null): string {
   return `${pluralize(gamesPlayed, 'game')} played`;
 }
 
-export default function Header({
-  game,
-  view,
-  onViewChange,
-  actions,
-}: HeaderProps) {
+export default function Header({ game, actions }: HeaderProps) {
   const { data: history } = useHistory();
+  const { isOwner } = useAuth();
+  const { pathname } = useLocation();
   const chipCount = game ? Math.min(totalBuyIns(game), MAX_CHIPS) : 0;
-  const isHistory = view === 'history';
+  const isHistory = pathname === '/history';
 
   return (
     <header className="bg-felt pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] pb-6 text-felt-foreground">
@@ -56,12 +53,14 @@ export default function Header({
             Poker Night Ledger
           </span>
           <div className="flex flex-none gap-1.5">
-            <HeaderButton
-              isActive={isHistory}
-              onClick={() => onViewChange(isHistory ? 'game' : 'history')}
-            >
+            <HeaderLink to={isHistory ? '/' : '/history'} isActive={isHistory}>
               {isHistory ? 'Back to game' : 'History'}
-            </HeaderButton>
+            </HeaderLink>
+            {isOwner && (
+              <HeaderLink to="/settings" isActive={pathname === '/settings'}>
+                Settings
+              </HeaderLink>
+            )}
             {actions}
           </div>
         </div>
@@ -95,6 +94,9 @@ export default function Header({
   );
 }
 
+const HEADER_PILL_CLASSES =
+  'rounded-full border border-felt-foreground/40 px-3 py-1.5 text-[0.8rem] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-gold sm:px-3.5 sm:text-sm';
+
 interface HeaderButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   isActive?: boolean;
 }
@@ -109,7 +111,7 @@ export function HeaderButton({
       type="button"
       aria-pressed={isActive}
       className={cn(
-        'rounded-full border border-felt-foreground/40 px-3 py-1.5 text-[0.8rem] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-gold sm:px-3.5 sm:text-sm',
+        HEADER_PILL_CLASSES,
         isActive
           ? 'bg-felt-foreground text-felt'
           : 'text-felt-foreground hover:bg-felt-foreground/10',
@@ -117,5 +119,28 @@ export function HeaderButton({
       )}
       {...props}
     />
+  );
+}
+
+interface HeaderLinkProps {
+  to: string;
+  isActive?: boolean;
+  children: React.ReactNode;
+}
+
+function HeaderLink({ to, isActive = false, children }: HeaderLinkProps) {
+  return (
+    <Link
+      to={to}
+      aria-current={isActive ? 'page' : undefined}
+      className={cn(
+        HEADER_PILL_CLASSES,
+        isActive
+          ? 'bg-felt-foreground text-felt'
+          : 'text-felt-foreground hover:bg-felt-foreground/10',
+      )}
+    >
+      {children}
+    </Link>
   );
 }

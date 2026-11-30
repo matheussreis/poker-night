@@ -1,12 +1,14 @@
 import { lazy, Suspense, useState } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 
 import Footer from '@/components/Footer';
 import Header, { HeaderButton } from '@/components/Header';
 import OwnerStatus from '@/components/OwnerStatus';
+import RequireOwner from '@/components/RequireOwner';
 import GameView from '@/components/sections/game/GameView';
+import SettingsPage from '@/components/sections/settings/SettingsPage';
 import { Toaster } from '@/components/ui/Sonner';
 import { useAuth } from '@/hooks/use-auth';
-import { useHashView } from '@/hooks/use-hash-view';
 import { useLiveGame } from '@/hooks/use-live-game';
 
 const HistoryView = lazy(
@@ -14,18 +16,16 @@ const HistoryView = lazy(
 );
 
 export default function App() {
-  const { view, setView } = useHashView();
+  const { pathname } = useLocation();
   const { game } = useLiveGame();
   const { isOwner } = useAuth();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const canEditSettings = isOwner && game !== null && view === 'game';
+  const canEditSettings = isOwner && game !== null && pathname === '/';
 
   return (
     <>
       <Header
         game={game}
-        view={view}
-        onViewChange={setView}
         actions={
           canEditSettings && (
             <HeaderButton
@@ -35,21 +35,38 @@ export default function App() {
               aria-controls="settings"
               onClick={() => setIsSettingsOpen((value) => !value)}
             >
-              Settings
+              Game settings
             </HeaderButton>
           )
         }
       />
       <main className="mx-auto flex max-w-180 flex-col gap-7 px-[max(1rem,env(safe-area-inset-left,0px))] pt-5 pb-8">
-        {view === 'history' ? (
-          <Suspense
-            fallback={<p className="text-muted-foreground">Loading history…</p>}
-          >
-            <HistoryView />
-          </Suspense>
-        ) : (
-          <GameView isSettingsOpen={isSettingsOpen} />
-        )}
+        <Routes>
+          <Route
+            path="/"
+            element={<GameView isSettingsOpen={isSettingsOpen} />}
+          />
+          <Route
+            path="/history"
+            element={
+              <Suspense
+                fallback={
+                  <p className="text-muted-foreground">Loading history…</p>
+                }
+              >
+                <HistoryView />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <RequireOwner>
+                <SettingsPage />
+              </RequireOwner>
+            }
+          />
+        </Routes>
       </main>
       <Footer>
         <OwnerStatus />
