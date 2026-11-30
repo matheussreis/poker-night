@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import Footer from '@/components/Footer';
 import Header, { HeaderButton } from '@/components/Header';
@@ -66,6 +66,8 @@ export default function App() {
               </RequireOwner>
             }
           />
+          {/* Catches stray fragments (e.g. a leftover auth redirect) and sends them home. */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       <Footer>

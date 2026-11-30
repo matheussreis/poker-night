@@ -66,11 +66,8 @@ export function toUserMessage(error: unknown): string {
     if (endGameMessage) {
       return endGameMessage;
     }
-    if (/token has expired or is invalid/i.test(error.message)) {
-      return 'That code is wrong or expired. Request a new one.';
-    }
     if (/security purposes.*after \d+ seconds/i.test(error.message)) {
-      return 'Wait a moment before requesting another code.';
+      return 'Wait a moment before requesting another link.';
     }
     if (error.message.includes('one_live_game')) {
       return 'A game is already running. Reload to see it.';

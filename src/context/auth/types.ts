@@ -6,6 +6,5 @@ export interface AuthContextType {
   isOwner: boolean;
   isChecking: boolean;
   requestOtp: (email: string) => Promise<void>;
-  verifyOtp: (email: string, token: string) => Promise<void>;
   signOut: () => Promise<void>;
 }

@@ -1,13 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import {
-  checkIsOwner,
-  requestOtp,
-  signOut,
-  subscribeToAuth,
-  verifyOtp,
-} from '@/lib/api';
+import { checkIsOwner, requestOtp, signOut, subscribeToAuth } from '@/lib/api';
 
 import { AuthContext } from './context';
 
@@ -57,10 +51,6 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     await requestOtp(email);
   }, []);
 
-  const handleVerifyOtp = useCallback(async (email: string, token: string) => {
-    await verifyOtp(email, token);
-  }, []);
-
   const handleSignOut = useCallback(async () => {
     await signOut();
     setOwnerUserId(null);
@@ -72,18 +62,9 @@ export default function AuthProvider({ children }: AuthProviderProps) {
       isOwner: userId !== null && ownerUserId === userId,
       isChecking,
       requestOtp: handleRequestOtp,
-      verifyOtp: handleVerifyOtp,
       signOut: handleSignOut,
     }),
-    [
-      session,
-      userId,
-      ownerUserId,
-      isChecking,
-      handleRequestOtp,
-      handleVerifyOtp,
-      handleSignOut,
-    ],
+    [session, userId, ownerUserId, isChecking, handleRequestOtp, handleSignOut],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

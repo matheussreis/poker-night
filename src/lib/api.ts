@@ -236,17 +236,6 @@ export async function requestOtp(email: string): Promise<void> {
   }
 }
 
-export async function verifyOtp(email: string, token: string): Promise<void> {
-  const { error } = await supabase.auth.verifyOtp({
-    email: email.trim(),
-    token,
-    type: 'email',
-  });
-  if (error) {
-    throw new ApiError(error.code ?? 'auth', error.message);
-  }
-}
-
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) {

@@ -15,4 +15,10 @@ function readEnv(name: keyof ImportMetaEnv): string {
 export const supabase = createClient<Database>(
   readEnv('VITE_SUPABASE_URL'),
   readEnv('VITE_SUPABASE_ANON_KEY'),
+  {
+    // PKCE puts the magic-link token in a ?code= query param instead of a
+    // #access_token= hash fragment, which would otherwise collide with
+    // HashRouter's use of the URL hash for routing.
+    auth: { flowType: 'pkce' },
+  },
 );
