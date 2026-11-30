@@ -1,4 +1,6 @@
+import { CHIP_COLORS } from '@/constants';
 import type {
+  ChipDenomination,
   GameEvent,
   GameSettings,
   LeaderboardEntry,
@@ -9,6 +11,7 @@ import type {
 
 import type {
   EventRow,
+  GameChipDenominationRow,
   GameRow,
   LeaderboardRow,
   LiveGameRow,
@@ -56,6 +59,24 @@ function byCreatedAt(a: { created_at: string }, b: { created_at: string }) {
   return toTime(a.created_at) - toTime(b.created_at);
 }
 
+export function toChipDenomination(
+  row: Pick<GameChipDenominationRow, 'id' | 'color' | 'quantity' | 'value'>,
+): ChipDenomination {
+  return {
+    id: row.id,
+    color: row.color,
+    quantity: row.quantity,
+    value: row.value,
+  };
+}
+
+function byPaletteOrder(
+  a: GameChipDenominationRow,
+  b: GameChipDenominationRow,
+) {
+  return CHIP_COLORS.indexOf(a.color) - CHIP_COLORS.indexOf(b.color);
+}
+
 export function toLiveGame(row: LiveGameRow): LiveGame {
   return {
     id: row.id,
@@ -63,6 +84,9 @@ export function toLiveGame(row: LiveGameRow): LiveGame {
     ...toGameSettings(row),
     players: [...row.players].sort(byCreatedAt).map(toPlayer),
     events: [...row.events].sort(byCreatedAt).map(toGameEvent),
+    chipDenominations: [...row.chip_denominations]
+      .sort(byPaletteOrder)
+      .map(toChipDenomination),
   };
 }
 

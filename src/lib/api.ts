@@ -1,6 +1,8 @@
 import type { PostgrestError, Session } from '@supabase/supabase-js';
 
+import { CHIP_COLORS } from '@/constants';
 import type {
+  ChipDenomination,
   GameEvent,
   GameResultInput,
   GameSettings,
@@ -10,8 +12,14 @@ import type {
 } from '@/types';
 
 import { ApiError } from './errors';
-import { toLeaderboardEntry, toLiveGame, toNight } from './mappers';
 import {
+  toChipDenomination,
+  toLeaderboardEntry,
+  toLiveGame,
+  toNight,
+} from './mappers';
+import {
+  chipDenominationDefaultRowSchema,
   leaderboardRowSchema,
   liveGameRowSchema,
   nightRowSchema,
@@ -21,7 +29,8 @@ import { supabase } from './supabase';
 // Explicit FK hints: games ↔ players has several relationships (game_id,
 // first/second place, and events as a junction), so PostgREST needs them.
 const LIVE_GAME_SELECT =
-  '*, players!players_game_id_fkey(*), events!events_game_id_fkey(*)';
+  '*, players!players_game_id_fkey(*), events!events_game_id_fkey(*),' +
+  ' chip_denominations:game_chip_denominations!game_chip_denominations_game_id_fkey(*)';
 const NIGHT_SELECT = '*, game_results(*)';
 
 function check(error: PostgrestError | null): void {
@@ -101,6 +110,42 @@ export async function updateGameSettings(
           }),
     })
     .eq('id', gameId);
+  check(error);
+}
+
+export async function getChipDefaults(): Promise<ChipDenomination[]> {
+  const { data, error } = await supabase
+    .from('chip_denomination_defaults')
+    .select('*');
+  check(error);
+  return chipDenominationDefaultRowSchema
+    .array()
+    .parse(data)
+    .map(toChipDenomination)
+    .sort(
+      (a, b) => CHIP_COLORS.indexOf(a.color) - CHIP_COLORS.indexOf(b.color),
+    );
+}
+
+export async function updateChipDefault(
+  id: string,
+  changes: Partial<Pick<ChipDenomination, 'quantity' | 'value'>>,
+): Promise<void> {
+  const { error } = await supabase
+    .from('chip_denomination_defaults')
+    .update(changes)
+    .eq('id', id);
+  check(error);
+}
+
+export async function updateGameChipDenomination(
+  id: string,
+  changes: Partial<Pick<ChipDenomination, 'quantity' | 'value'>>,
+): Promise<void> {
+  const { error } = await supabase
+    .from('game_chip_denominations')
+    .update(changes)
+    .eq('id', id);
   check(error);
 }
 

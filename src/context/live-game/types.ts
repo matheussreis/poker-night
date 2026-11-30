@@ -1,4 +1,4 @@
-import type { LiveGame, PayoutConfig } from '@/types';
+import type { ChipDenomination, LiveGame, PayoutConfig } from '@/types';
 
 export type LiveGameStatus = 'loading' | 'ready' | 'error';
 
@@ -32,6 +32,7 @@ export interface LiveGameContextType {
   removePlayer: (playerId: string) => void;
   setBuyIn: (buyIn: number) => void;
   setPayout: (payout: PayoutConfig) => void;
+  setChipDenomination: (denomination: ChipDenomination) => void;
   reset: () => void;
   /** Resolves true once the night is saved to history. */
   endGame: () => Promise<boolean>;

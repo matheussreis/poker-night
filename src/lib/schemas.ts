@@ -36,9 +36,27 @@ export const eventRowSchema = z.object({
   created_at: timestamp,
 });
 
+const chipColor = z.enum(['black', 'green', 'red', 'white', 'blue']);
+
+export const chipDenominationDefaultRowSchema = z.object({
+  id: z.uuid(),
+  color: chipColor,
+  quantity: z.number().int(),
+  value: money,
+});
+
+export const gameChipDenominationRowSchema = z.object({
+  id: z.uuid(),
+  game_id: z.uuid(),
+  color: chipColor,
+  quantity: z.number().int(),
+  value: money,
+});
+
 export const liveGameRowSchema = gameRowSchema.extend({
   players: z.array(playerRowSchema),
   events: z.array(eventRowSchema),
+  chip_denominations: z.array(gameChipDenominationRowSchema),
 });
 
 export const gameResultRowSchema = z.object({
@@ -79,3 +97,9 @@ export type LiveGameRow = z.infer<typeof liveGameRowSchema>;
 export type GameResultRow = z.infer<typeof gameResultRowSchema>;
 export type NightRow = z.infer<typeof nightRowSchema>;
 export type LeaderboardRow = z.infer<typeof leaderboardRowSchema>;
+export type ChipDenominationDefaultRow = z.infer<
+  typeof chipDenominationDefaultRowSchema
+>;
+export type GameChipDenominationRow = z.infer<
+  typeof gameChipDenominationRowSchema
+>;

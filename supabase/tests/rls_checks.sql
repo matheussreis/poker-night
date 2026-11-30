@@ -34,7 +34,19 @@ begin
   perform count(*) from public.events;
   perform count(*) from public.game_results;
   perform count(*) from public.leaderboard;
-  raise notice 'ok: anon can select games, players, events, game_results, leaderboard';
+  perform count(*) from public.chip_denomination_defaults;
+  perform count(*) from public.game_chip_denominations;
+  raise notice 'ok: anon can select games, players, events, game_results, leaderboard, chip denominations';
+
+  begin
+    update public.chip_denomination_defaults set quantity = 0;
+    get diagnostics v_count = row_count;
+    if v_count <> 0 then
+      raise exception 'FAIL: anon updated % chip defaults', v_count;
+    end if;
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'ok: anon cannot update chip defaults';
 
   begin
     insert into public.games default values;
@@ -99,6 +111,19 @@ begin
 
   insert into public.games (buy_in) values (15) returning id into v_game;
   raise notice 'ok: owner starts a game';
+
+  if (select count(*) from public.game_chip_denominations where game_id = v_game)
+     <> (select count(*) from public.chip_denomination_defaults) then
+    raise exception 'FAIL: new game was not seeded with the current chip defaults';
+  end if;
+  raise notice 'ok: a new game is seeded from the chip defaults';
+
+  update public.game_chip_denominations set quantity = quantity + 1 where game_id = v_game;
+  get diagnostics v_count = row_count;
+  if v_count = 0 then
+    raise exception 'FAIL: owner could not edit this game''s chip denominations';
+  end if;
+  raise notice 'ok: owner edits this game''s chip denominations';
 
   begin
     insert into public.games (buy_in) values (15);
@@ -181,7 +206,12 @@ begin
     raise exception using errcode = 'PT001', message = 'FAIL: player added to an ended game';
   exception when insufficient_privilege then null;
   end;
-  raise notice 'ok: an ended game is frozen';
+  update public.game_chip_denominations set quantity = quantity + 1 where game_id = v_game;
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then
+    raise exception 'FAIL: edited % chip denominations on an ended game', v_count;
+  end if;
+  raise notice 'ok: an ended game is frozen (players and chip denominations too)';
 
   reset role;
 
@@ -215,6 +245,16 @@ begin
     raise exception using errcode = 'PT001', message = 'FAIL: non-owner called end_game';
   exception when insufficient_privilege then null;
   end;
+  update public.chip_denomination_defaults set quantity = 0;
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then
+    raise exception 'FAIL: non-owner updated % chip defaults', v_count;
+  end if;
+  update public.game_chip_denominations set quantity = 0;
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then
+    raise exception 'FAIL: non-owner updated % game chip denominations', v_count;
+  end if;
   raise notice 'ok: an authenticated non-owner cannot write';
 
   reset role;

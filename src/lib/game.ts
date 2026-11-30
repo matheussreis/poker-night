@@ -68,6 +68,14 @@ export function applyChange(game: LiveGame, change: GameChange): LiveGame {
         buyIn: change.settings.buyIn ?? game.buyIn,
         payout: change.settings.payout ?? game.payout,
       };
+    case 'upsert-chip-denomination':
+      return {
+        ...game,
+        chipDenominations: upsertById(
+          game.chipDenominations,
+          change.denomination,
+        ),
+      };
     case 'reset':
       return {
         ...game,
@@ -106,6 +114,15 @@ export function totalBuyIns(game: LiveGame): number {
 
 export function pot(game: LiveGame): number {
   return round2(totalBuyIns(game) * game.buyIn);
+}
+
+export function chipTotal(game: LiveGame): number {
+  return round2(
+    game.chipDenominations.reduce(
+      (total, chip) => total + chip.quantity * chip.value,
+      0,
+    ),
+  );
 }
 
 function hasPlayer(game: LiveGame, id: string | null): id is string {

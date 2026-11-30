@@ -13,6 +13,7 @@ import {
   endGame as saveEndedGame,
   findLiveGame,
   resetGame,
+  updateGameChipDenomination,
   updateGameSettings,
 } from '@/lib/api';
 import { GameError, toUserMessage } from '@/lib/errors';
@@ -30,6 +31,7 @@ import { buildResults } from '@/lib/results';
 import type { GameRow } from '@/lib/schemas';
 import { supabase } from '@/lib/supabase';
 import type {
+  ChipDenomination,
   GameChange,
   GameEvent,
   LiveGame,
@@ -201,6 +203,9 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
       players: [],
       events: [],
       payout: { mode: 'wta', firstId: null, secondId: null, pct: 50 },
+      // The seed_chip_denominations trigger fills this in server-side;
+      // the Realtime INSERT subscription backfills it within one round trip.
+      chipDenominations: [],
     };
     run({
       id: `start-${id}`,
@@ -450,6 +455,36 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
     [isOwner, run],
   );
 
+  const setChipDenomination = useCallback(
+    (denomination: ChipDenomination) => {
+      const current = gameRef.current;
+      if (!isOwner || !current) {
+        return;
+      }
+      const previous = current.chipDenominations.find(
+        (candidate) => candidate.id === denomination.id,
+      );
+      if (!previous) {
+        return;
+      }
+      run({
+        id: denomination.id,
+        label: `${denomination.color} chips`,
+        apply: withChanges({ type: 'upsert-chip-denomination', denomination }),
+        revert: withChanges({
+          type: 'upsert-chip-denomination',
+          denomination: previous,
+        }),
+        send: () =>
+          updateGameChipDenomination(denomination.id, {
+            quantity: denomination.quantity,
+            value: denomination.value,
+          }),
+      });
+    },
+    [isOwner, run],
+  );
+
   const reset = useCallback(() => {
     const snapshot = gameRef.current;
     if (!isOwner || !snapshot) {
@@ -524,6 +559,7 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
       removePlayer,
       setBuyIn,
       setPayout,
+      setChipDenomination,
       reset,
       endGame,
     }),
@@ -544,6 +580,7 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
       removePlayer,
       setBuyIn,
       setPayout,
+      setChipDenomination,
       reset,
       endGame,
     ],

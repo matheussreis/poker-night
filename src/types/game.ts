@@ -34,6 +34,15 @@ export interface PayoutConfig {
   pct: number;
 }
 
+export type ChipColor = 'black' | 'green' | 'red' | 'white' | 'blue';
+
+export interface ChipDenomination {
+  id: string;
+  color: ChipColor;
+  quantity: number;
+  value: number;
+}
+
 export interface LiveGame {
   id: string;
   buyIn: number;
@@ -41,6 +50,7 @@ export interface LiveGame {
   players: Player[];
   events: GameEvent[];
   payout: PayoutConfig;
+  chipDenominations: ChipDenomination[];
 }
 
 export type GameSettings = Pick<LiveGame, 'buyIn' | 'payout'>;
@@ -52,6 +62,7 @@ export type GameChange =
   | { type: 'upsert-event'; event: GameEvent }
   | { type: 'delete-event'; id: string }
   | { type: 'update-settings'; settings: Partial<GameSettings> }
+  | { type: 'upsert-chip-denomination'; denomination: ChipDenomination }
   | { type: 'reset' };
 
 export interface PlayerStats {

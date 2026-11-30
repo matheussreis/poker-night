@@ -53,5 +53,6 @@ export function exampleNight(): LiveGame {
     players: [...PLAYERS],
     events: [...BUY_INS, BRUNO_REBUY, CARLA_SALE, EVA_REBUY],
     payout: { mode: 'split', firstId: DIOGO.id, secondId: ANA.id, pct: 60 },
+    chipDenominations: [],
   };
 }

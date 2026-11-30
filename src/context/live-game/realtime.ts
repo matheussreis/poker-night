@@ -1,9 +1,15 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-import { toGameEvent, toGameSettings, toPlayer } from '@/lib/mappers';
+import {
+  toChipDenomination,
+  toGameEvent,
+  toGameSettings,
+  toPlayer,
+} from '@/lib/mappers';
 import {
   deletedRowSchema,
   eventRowSchema,
+  gameChipDenominationRowSchema,
   gameRowSchema,
   playerRowSchema,
   type GameRow,
@@ -88,6 +94,46 @@ export function subscribeToLiveGame({
             return;
           }
           onChange({ type: 'upsert-event', event: toGameEvent(parsed.data) });
+        },
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'game_chip_denominations',
+          filter,
+        },
+        (payload) => {
+          const parsed = gameChipDenominationRowSchema.safeParse(payload.new);
+          if (!parsed.success) {
+            onInvalidPayload();
+            return;
+          }
+          onChange({
+            type: 'upsert-chip-denomination',
+            denomination: toChipDenomination(parsed.data),
+          });
+        },
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'game_chip_denominations',
+          filter,
+        },
+        (payload) => {
+          const parsed = gameChipDenominationRowSchema.safeParse(payload.new);
+          if (!parsed.success) {
+            onInvalidPayload();
+            return;
+          }
+          onChange({
+            type: 'upsert-chip-denomination',
+            denomination: toChipDenomination(parsed.data),
+          });
         },
       )
       .on(

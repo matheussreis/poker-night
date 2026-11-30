@@ -12,6 +12,7 @@ export type Json =
 export type GameStatus = 'live' | 'ended';
 export type DbPayoutMode = 'wta' | 'split';
 export type DbEventKind = 'buyin' | 'rebuy' | 'sale';
+export type DbChipColor = 'black' | 'green' | 'red' | 'white' | 'blue';
 
 export interface Database {
   public: {
@@ -139,6 +140,59 @@ export interface Database {
         Relationships: [
           {
             foreignKeyName: 'events_game_id_fkey';
+            columns: ['game_id'];
+            isOneToOne: false;
+            referencedRelation: 'games';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      chip_denomination_defaults: {
+        Row: {
+          id: string;
+          color: DbChipColor;
+          quantity: number;
+          value: number;
+        };
+        Insert: {
+          id?: string;
+          color: DbChipColor;
+          quantity?: number;
+          value?: number;
+        };
+        Update: {
+          id?: string;
+          color?: DbChipColor;
+          quantity?: number;
+          value?: number;
+        };
+        Relationships: [];
+      };
+      game_chip_denominations: {
+        Row: {
+          id: string;
+          game_id: string;
+          color: DbChipColor;
+          quantity: number;
+          value: number;
+        };
+        Insert: {
+          id?: string;
+          game_id: string;
+          color: DbChipColor;
+          quantity?: number;
+          value?: number;
+        };
+        Update: {
+          id?: string;
+          game_id?: string;
+          color?: DbChipColor;
+          quantity?: number;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'game_chip_denominations_game_id_fkey';
             columns: ['game_id'];
             isOneToOne: false;
             referencedRelation: 'games';

@@ -7,6 +7,7 @@ import PlayersSection from '@/components/sections/players/PlayersSection';
 import GameActions from '@/components/sections/results/GameActions';
 import ResultsSection from '@/components/sections/results/ResultsSection';
 import BuyInField from '@/components/sections/settings/BuyInField';
+import ChipDenominationsField from '@/components/sections/settings/ChipDenominationsField';
 import { useAuth } from '@/hooks/use-auth';
 import { useLiveGame } from '@/hooks/use-live-game';
 
@@ -43,8 +44,9 @@ export default function GameView({ isSettingsOpen }: GameViewProps) {
       {game && (
         <>
           {isOwner && isSettingsOpen && (
-            <section id="settings">
+            <section id="settings" className="flex flex-col gap-4">
               <BuyInField buyIn={game.buyIn} />
+              <ChipDenominationsField game={game} />
             </section>
           )}
           <PlayersSection
