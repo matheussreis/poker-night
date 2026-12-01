@@ -5,20 +5,25 @@ import { checkIsOwner, requestOtp, signOut, subscribeToAuth } from '@/lib/api';
 
 import { AuthContext } from './context';
 
+interface OwnerCheck {
+  userId: string;
+  isOwner: boolean;
+}
+
 interface AuthProviderProps {
   children: React.ReactNode;
 }
 
 export default function AuthProvider({ children }: AuthProviderProps) {
   const [session, setSession] = useState<Session | null>(null);
-  const [ownerUserId, setOwnerUserId] = useState<string | null>(null);
-  const [isChecking, setIsChecking] = useState(true);
+  const [isSessionChecking, setIsSessionChecking] = useState(true);
+  const [ownerCheck, setOwnerCheck] = useState<OwnerCheck | null>(null);
   const userId = session?.user.id ?? null;
 
   useEffect(() => {
     return subscribeToAuth((next) => {
       setSession(next);
-      setIsChecking(false);
+      setIsSessionChecking(false);
     });
   }, []);
 
@@ -32,12 +37,12 @@ export default function AuthProvider({ children }: AuthProviderProps) {
       try {
         const isOwner = await checkIsOwner();
         if (isCurrent) {
-          setOwnerUserId(isOwner ? id : null);
+          setOwnerCheck({ userId: id, isOwner });
         }
       } catch {
         // Unknown means read-only; RLS would refuse writes anyway.
         if (isCurrent) {
-          setOwnerUserId(null);
+          setOwnerCheck({ userId: id, isOwner: false });
         }
       }
     }
@@ -47,24 +52,32 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     };
   }, [userId]);
 
+  // Derived during render (not a separate flag toggled by an effect), so
+  // there's no window where isChecking is false before the owner check for
+  // the *current* userId has actually landed — a route guard reading this
+  // can never bounce a real owner away before the check confirms them.
+  const isOwnerChecking = userId !== null && ownerCheck?.userId !== userId;
+  const isChecking = isSessionChecking || isOwnerChecking;
+  const isOwner =
+    userId !== null && ownerCheck?.userId === userId && ownerCheck.isOwner;
+
   const handleRequestOtp = useCallback(async (email: string) => {
     await requestOtp(email);
   }, []);
 
   const handleSignOut = useCallback(async () => {
     await signOut();
-    setOwnerUserId(null);
   }, []);
 
   const value = useMemo(
     () => ({
       session,
-      isOwner: userId !== null && ownerUserId === userId,
+      isOwner,
       isChecking,
       requestOtp: handleRequestOtp,
       signOut: handleSignOut,
     }),
-    [session, userId, ownerUserId, isChecking, handleRequestOtp, handleSignOut],
+    [session, isOwner, isChecking, handleRequestOtp, handleSignOut],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
