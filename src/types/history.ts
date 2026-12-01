@@ -1,4 +1,4 @@
-import type { PayoutMode, Place } from './game';
+import type { ChipDenomination, PayoutMode, Place } from './game';
 
 export interface NightResult {
   playerName: string;
@@ -22,6 +22,7 @@ export interface Night {
   payoutMode: PayoutMode;
   splitPct: number;
   results: NightResult[];
+  chipDenominations: ChipDenomination[];
 }
 
 export interface LeaderboardEntry {

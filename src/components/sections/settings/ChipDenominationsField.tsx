@@ -31,8 +31,9 @@ export default function ChipDenominationsField({
           ))}
         </div>
         <p className="text-sm text-muted-foreground">
-          Total in play: {formatPoints(chipTotal(game))}. Only affects this
-          game — edit the defaults in Settings to change future games.
+          Total in play: {formatPoints(chipTotal(game.chipDenominations))}.
+          Only affects this game — edit the defaults in Settings to change
+          future games.
         </p>
       </CardContent>
     </Card>

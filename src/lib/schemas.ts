@@ -80,6 +80,7 @@ export const gameResultRowSchema = z.object({
 
 export const nightRowSchema = gameRowSchema.extend({
   game_results: z.array(gameResultRowSchema),
+  chip_denominations: z.array(gameChipDenominationRowSchema),
 });
 
 export const leaderboardRowSchema = z.object({

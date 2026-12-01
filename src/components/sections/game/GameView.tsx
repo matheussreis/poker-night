@@ -11,6 +11,7 @@ import ChipDenominationsField from '@/components/sections/settings/ChipDenominat
 import { useAuth } from '@/hooks/use-auth';
 import { useLiveGame } from '@/hooks/use-live-game';
 
+import ChipSetPanel from './ChipSetPanel';
 import NoGameState from './NoGameState';
 import NotSavedBanner from './NotSavedBanner';
 import StartGameButton from './StartGameButton';
@@ -49,6 +50,7 @@ export default function GameView({ isSettingsOpen }: GameViewProps) {
               <ChipDenominationsField game={game} />
             </section>
           )}
+          <ChipSetPanel game={game} />
           <PlayersSection
             game={game}
             form={isOwner && <AddPlayerForm />}

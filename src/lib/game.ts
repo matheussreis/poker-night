@@ -1,5 +1,6 @@
-import { MAX_UNITS, MIN_UNITS } from '@/constants';
+import { CHIP_COLORS, MAX_UNITS, MIN_UNITS } from '@/constants';
 import type {
+  ChipDenomination,
   EndGameValidation,
   GameChange,
   GameEvent,
@@ -14,6 +15,10 @@ import { round2 } from './money';
 
 function byCreatedAt(a: GameEvent, b: GameEvent): number {
   return a.createdAt - b.createdAt;
+}
+
+function byPaletteOrder(a: ChipDenomination, b: ChipDenomination): number {
+  return CHIP_COLORS.indexOf(a.color) - CHIP_COLORS.indexOf(b.color);
 }
 
 function upsertById<T extends { id: string }>(items: T[], item: T): T[] {
@@ -74,7 +79,7 @@ export function applyChange(game: LiveGame, change: GameChange): LiveGame {
         chipDenominations: upsertById(
           game.chipDenominations,
           change.denomination,
-        ),
+        ).sort(byPaletteOrder),
       };
     case 'reset':
       return {
@@ -116,13 +121,18 @@ export function pot(game: LiveGame): number {
   return round2(totalBuyIns(game) * game.buyIn);
 }
 
-export function chipTotal(game: LiveGame): number {
+export function chipTotal(chipDenominations: ChipDenomination[]): number {
   return round2(
-    game.chipDenominations.reduce(
+    chipDenominations.reduce(
       (total, chip) => total + chip.quantity * chip.value,
       0,
     ),
   );
+}
+
+/** A color left at 0×0 isn't actually in the physical set. */
+export function hasActiveChips(chipDenominations: ChipDenomination[]): boolean {
+  return chipDenominations.some((chip) => chip.quantity > 0 || chip.value > 0);
 }
 
 function hasPlayer(game: LiveGame, id: string | null): id is string {

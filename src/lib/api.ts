@@ -32,7 +32,9 @@ import { supabase } from './supabase';
 const LIVE_GAME_SELECT =
   '*, players!players_game_id_fkey(*), events!events_game_id_fkey(*),' +
   ' chip_denominations:game_chip_denominations!game_chip_denominations_game_id_fkey(*)';
-const NIGHT_SELECT = '*, game_results(*)';
+const NIGHT_SELECT =
+  '*, game_results(*),' +
+  ' chip_denominations:game_chip_denominations!game_chip_denominations_game_id_fkey(*)';
 
 function check(error: PostgrestError | null): void {
   if (error) {

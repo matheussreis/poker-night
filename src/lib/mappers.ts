@@ -113,6 +113,9 @@ export function toNight(row: NightRow): Night {
         net: result.net,
       }))
       .sort((a, b) => b.net - a.net),
+    chipDenominations: [...row.chip_denominations]
+      .sort(byPaletteOrder)
+      .map(toChipDenomination),
   };
 }
 
