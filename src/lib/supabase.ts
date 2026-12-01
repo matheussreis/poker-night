@@ -16,9 +16,15 @@ export const supabase = createClient<Database>(
   readEnv('VITE_SUPABASE_URL'),
   readEnv('VITE_SUPABASE_ANON_KEY'),
   {
-    // PKCE puts the magic-link token in a ?code= query param instead of a
-    // #access_token= hash fragment, which would otherwise collide with
-    // HashRouter's use of the URL hash for routing.
-    auth: { flowType: 'pkce' },
+    auth: {
+      // PKCE puts the magic-link token in a ?code= query param instead of a
+      // #access_token= hash fragment, which would otherwise collide with
+      // useHashView's use of the URL hash for routing.
+      flowType: 'pkce',
+      // Both already default to true; explicit so a session really does
+      // survive reloads and silently refreshes until an actual sign-out.
+      persistSession: true,
+      autoRefreshToken: true,
+    },
   },
 );
