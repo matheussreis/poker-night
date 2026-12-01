@@ -70,9 +70,8 @@ export default function ChipDenominationRow({
           }}
         />
         <span className="text-sm text-muted-foreground">×</span>
-        <span className="font-display text-sm font-bold">€</span>
         <Label htmlFor={`chip-value-${chip.id}`} className="sr-only">
-          Value per chip
+          Points per chip
         </Label>
         <Input
           id={`chip-value-${chip.id}`}
@@ -95,6 +94,7 @@ export default function ChipDenominationRow({
             }
           }}
         />
+        <span className="text-sm text-muted-foreground">pts</span>
       </div>
     </div>
   );

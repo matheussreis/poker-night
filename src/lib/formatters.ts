@@ -1,3 +1,7 @@
+const POINTS_FORMATTER = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 2,
+});
+
 const TIME_FORMATTER = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
   minute: '2-digit',
@@ -21,4 +25,9 @@ export function formatDate(timestamp: number): string {
 /** `1 buy-in`, `3 buy-ins`. */
 export function pluralize(count: number, singular: string): string {
   return `${count} ${singular}${count === 1 ? '' : 's'}`;
+}
+
+/** Chip face values are points, not money — `500 pts`, `4,450 pts`. */
+export function formatPoints(value: number): string {
+  return `${POINTS_FORMATTER.format(value)} pts`;
 }

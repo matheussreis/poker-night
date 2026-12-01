@@ -1,7 +1,7 @@
 import { Card, CardContent } from '@/components/ui/Card';
 import { useLiveGame } from '@/hooks/use-live-game';
+import { formatPoints } from '@/lib/formatters';
 import { chipTotal } from '@/lib/game';
-import { formatEuro } from '@/lib/money';
 import type { LiveGame } from '@/types';
 
 import ChipDenominationRow from './ChipDenominationRow';
@@ -31,8 +31,8 @@ export default function ChipDenominationsField({
           ))}
         </div>
         <p className="text-sm text-muted-foreground">
-          Total in play: {formatEuro(chipTotal(game))}. Only affects this game —
-          edit the defaults in Settings to change future games.
+          Total in play: {formatPoints(chipTotal(game))}. Only affects this
+          game — edit the defaults in Settings to change future games.
         </p>
       </CardContent>
     </Card>

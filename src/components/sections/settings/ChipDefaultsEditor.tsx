@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 
 import { getChipDefaults, updateChipDefault } from '@/lib/api';
 import { toUserMessage } from '@/lib/errors';
-import { formatEuro, round2 } from '@/lib/money';
+import { formatPoints } from '@/lib/formatters';
+import { round2 } from '@/lib/money';
 import type { ChipDenomination } from '@/types';
 
 import ChipDenominationRow from './ChipDenominationRow';
@@ -83,7 +84,8 @@ export default function ChipDefaultsEditor() {
         ))}
       </div>
       <p className="text-sm text-muted-foreground">
-        Total value: {formatEuro(total)}. Every new game starts with this set.
+        Total value: {formatPoints(total)}. Every new game starts with this
+        set.
       </p>
     </div>
   );
