@@ -36,7 +36,8 @@ begin
   perform count(*) from public.leaderboard;
   perform count(*) from public.chip_denomination_defaults;
   perform count(*) from public.game_chip_denominations;
-  raise notice 'ok: anon can select games, players, events, game_results, leaderboard, chip denominations';
+  perform count(*) from public.game_settings_defaults;
+  raise notice 'ok: anon can select games, players, events, game_results, leaderboard, chip denominations, default buy-in';
 
   begin
     update public.chip_denomination_defaults set quantity = 0;
@@ -46,7 +47,15 @@ begin
     end if;
   exception when insufficient_privilege then null;
   end;
-  raise notice 'ok: anon cannot update chip defaults';
+  begin
+    update public.game_settings_defaults set buy_in = 1;
+    get diagnostics v_count = row_count;
+    if v_count <> 0 then
+      raise exception 'FAIL: anon updated % default buy-in rows', v_count;
+    end if;
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'ok: anon cannot update chip defaults or default buy-in';
 
   begin
     insert into public.games default values;
@@ -124,6 +133,13 @@ begin
     raise exception 'FAIL: owner could not edit this game''s chip denominations';
   end if;
   raise notice 'ok: owner edits this game''s chip denominations';
+
+  update public.game_settings_defaults set buy_in = 20;
+  get diagnostics v_count = row_count;
+  if v_count = 0 then
+    raise exception 'FAIL: owner could not edit the default buy-in';
+  end if;
+  raise notice 'ok: owner edits the default buy-in';
 
   begin
     insert into public.games (buy_in) values (15);
@@ -254,6 +270,11 @@ begin
   get diagnostics v_count = row_count;
   if v_count <> 0 then
     raise exception 'FAIL: non-owner updated % game chip denominations', v_count;
+  end if;
+  update public.game_settings_defaults set buy_in = 1;
+  get diagnostics v_count = row_count;
+  if v_count <> 0 then
+    raise exception 'FAIL: non-owner updated % default buy-in rows', v_count;
   end if;
   raise notice 'ok: an authenticated non-owner cannot write';
 

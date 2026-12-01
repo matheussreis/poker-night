@@ -13,6 +13,7 @@ import {
   deletePlayer,
   endGame as saveEndedGame,
   findLiveGame,
+  getDefaultBuyIn,
   resetGame,
   updateGameChipDenomination,
   updateGameSettings,
@@ -75,7 +76,24 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
   const gameRef = useRef<LiveGame | null>(null);
   const inFlightRef = useRef(new Map<string, Write>());
   const queueRef = useRef<Promise<void>>(Promise.resolve());
+  const defaultBuyInRef = useRef(DEFAULT_BUY_IN);
   const gameId = game?.id ?? null;
+
+  useEffect(() => {
+    let isCurrent = true;
+    getDefaultBuyIn()
+      .then((value) => {
+        if (isCurrent) {
+          defaultBuyInRef.current = value;
+        }
+      })
+      .catch(() => {
+        // Keep the fallback constant; starting a game still works.
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   const commit = useCallback(
     (update: (current: LiveGame | null) => LiveGame | null) => {
@@ -204,7 +222,7 @@ export default function LiveGameProvider({ children }: LiveGameProviderProps) {
     const id = newId();
     const fresh: LiveGame = {
       id,
-      buyIn: DEFAULT_BUY_IN,
+      buyIn: defaultBuyInRef.current,
       startedAt: Date.now(),
       players: [],
       events: [],

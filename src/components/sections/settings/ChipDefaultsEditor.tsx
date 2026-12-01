@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
+import { Card, CardContent } from '@/components/ui/Card';
 import { getChipDefaults, updateChipDefault } from '@/lib/api';
 import { toUserMessage } from '@/lib/errors';
 import { formatPoints } from '@/lib/formatters';
@@ -73,20 +74,23 @@ export default function ChipDefaultsEditor() {
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2">
-        {chips.map((chip) => (
-          <ChipDenominationRow
-            key={chip.id}
-            chip={chip}
-            onCommit={(changes) => commit(chip, changes)}
-          />
-        ))}
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Total value: {formatPoints(total)}. Every new game starts with this
-        set.
-      </p>
-    </div>
+    <Card className="py-4">
+      <CardContent className="flex flex-col gap-3 px-4">
+        <h2 className="text-lg font-bold">Default chip set</h2>
+        <div className="flex flex-col gap-2">
+          {chips.map((chip) => (
+            <ChipDenominationRow
+              key={chip.id}
+              chip={chip}
+              onCommit={(changes) => commit(chip, changes)}
+            />
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Total value: {formatPoints(total)}. Every new game starts with this
+          set.
+        </p>
+      </CardContent>
+    </Card>
   );
 }

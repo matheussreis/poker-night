@@ -147,6 +147,12 @@ export interface Database {
           },
         ];
       };
+      game_settings_defaults: {
+        Row: { id: boolean; buy_in: number };
+        Insert: { id?: boolean; buy_in?: number };
+        Update: { id?: boolean; buy_in?: number };
+        Relationships: [];
+      };
       chip_denomination_defaults: {
         Row: {
           id: string;

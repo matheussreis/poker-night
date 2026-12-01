@@ -20,6 +20,7 @@ import {
 } from './mappers';
 import {
   chipDenominationDefaultRowSchema,
+  defaultBuyInRowSchema,
   leaderboardRowSchema,
   liveGameRowSchema,
   nightRowSchema,
@@ -110,6 +111,23 @@ export async function updateGameSettings(
           }),
     })
     .eq('id', gameId);
+  check(error);
+}
+
+export async function getDefaultBuyIn(): Promise<number> {
+  const { data, error } = await supabase
+    .from('game_settings_defaults')
+    .select('*')
+    .single();
+  check(error);
+  return defaultBuyInRowSchema.parse(data).buy_in;
+}
+
+export async function updateDefaultBuyIn(buyIn: number): Promise<void> {
+  const { error } = await supabase
+    .from('game_settings_defaults')
+    .update({ buy_in: buyIn })
+    .eq('id', true);
   check(error);
 }
 
